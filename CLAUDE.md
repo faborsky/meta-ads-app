@@ -1,6 +1,6 @@
 # Meta Ads App — CLI for the Meta Marketing API
 
-Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.4.0, 47 commands. Czech user docs in [README.md](README.md).
+Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.4.0, 47 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
 
 ## Setup
 
@@ -63,11 +63,15 @@ Full flags: README.md command tables, or `--help` per command.
 
 ## Release checklist
 
-Bump `__version__` in `metaads/__init__.py` → update README (version line, 🆕 section, command tables), CLAUDE.md (command count/index), CHANGELOG.md (new `## [x.y.z] — YYYY-MM-DD` entry), bundled skill → run `python scripts/check_docs_consistency.py` (must pass) → run `python -m pytest tests/` (must pass) → commit → tag `vX.Y.Z`. (GitHub Release až po zveřejnění repa. MIT LICENSE + sekce „Licence" v README přidány ve 2.2.0.)
+Bump `__version__` in `metaads/__init__.py` → update README.md + README.cs.md (version line, 🆕 section, command tables), CLAUDE.md (command count/index), CHANGELOG.md (new `## [x.y.z] — YYYY-MM-DD` entry), bundled skill → run `python scripts/check_docs_consistency.py` (must pass) → run `python -m pytest tests/` (must pass) → commit → tag `vX.Y.Z`. (GitHub Release až po zveřejnění repa. MIT LICENSE + sekce „Licence" v README přidány ve 2.2.0.)
 
 ## Documentation map
 
-- [README.md](README.md) — Czech user docs: setup, access walkthrough, command tables
+- [README.md](README.md) — English user docs: setup, access walkthrough, command tables; Czech full version [README.cs.md](README.cs.md)
 - [docs/api-notes.md](docs/api-notes.md) — how the Marketing API actually behaves (incl. live-verified quirks)
 - [CHANGELOG.md](CHANGELOG.md) — Keep a Changelog, SemVer
 - [skill/meta-ads/](skill/meta-ads/) — bundled operator skill; [skill/INSTALL.md](skill/INSTALL.md)
+
+## README languages
+
+`README.md` = English, full, source of truth. `README.cs.md` = full Czech. `i18n/README.<lang>.md` = short versions (es, pt-BR, de, fr, zh-CN, ja, sv, nb, da). A README change updates both full versions in the same commit; `i18n/` only when the quick start, main features or name change. Author links: faborsky.com in EN/i18n, faborsky.cz + aifirst.cz in Czech.

@@ -1,237 +1,245 @@
 # Meta Ads App
 
-**Verze 2.4.0** · Python CLI pro správu Meta Ads (Facebook a Instagram) přes Marketing API v25.0, stavěné pro orchestraci AI agentem (Claude Code) i pro vlastní automatizace.
+**🇬🇧 English** · [🇨🇿 Čeština](README.cs.md) · [🇪🇸 Español](i18n/README.es.md) · [🇧🇷 Português](i18n/README.pt-BR.md) · [🇩🇪 Deutsch](i18n/README.de.md) · [🇫🇷 Français](i18n/README.fr.md) · [🇨🇳 简体中文](i18n/README.zh-CN.md) · [🇯🇵 日本語](i18n/README.ja.md) · [🇸🇪 Svenska](i18n/README.sv.md) · [🇳🇴 Norsk](i18n/README.nb.md) · [🇩🇰 Dansk](i18n/README.da.md)
 
-Novinky sleduj přes **Watch → Custom → Releases** na GitHubu, changelog je v [CHANGELOG.md](CHANGELOG.md).
+A Python CLI for managing Facebook and Instagram ads through the Meta Marketing API v25.0. For marketers and founders who want to run their campaigns through an AI agent (Claude Code) or their own scripts instead of clicking around Ads Manager.
+
+Author: [Jindřich Fáborský](https://www.faborsky.com)
+
+> 🆕 Current version **2.4.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
 
 > [!TIP]
-> **Appka je zdarma a je tvoje.** Naklonuj si ji, používej ji, přestav si ji po svém.
+> **The app is free and it's yours.** Clone it, use it, rebuild it your way.
 >
-> Nevíš, jak ji rozjet? Nebo chceš AI v marketingu používat systematicky: řídit z jednoho místa všechny kanály, automatizovat rutinu, postavit si vlastní znalostní bázi a vibe codovat si nástroje na míru své firmě? To učím v kurzu **[AI First](https://aifirst.cz)**. Tahle appka je v něm vysvětlená i s tím, jak si postavit vlastní.
+> Want to build tools like this for your own marketing? That's what I teach: **[faborsky.com](https://www.faborsky.com)**.
 
-## 🆕 Co je nového (2.4.0)
+## 🆕 What's new (2.4.0)
 
-Dokončení komunitní zpětné vazby od **Honzy Kašeho** (GitHub issues #1–#3; první část vyšla ve 2.3.0):
+The second half of the community feedback from **Honza Kaše** (GitHub issues #1–#3; the first part shipped in 2.3.0):
 
-- **FLEX kreativa od nuly**: `creative-create --type flex`, nejsilnější typ kreativy na platformě (Meta míchá texty a média per impression). Opakovatelné `--message` / `--headline` / `--description` (max 5), více `--image-hash` a/nebo `--video-id`, `--ig-user-id` pro IG identitu (nebo `--no-enhancements` → page-backed identita, PBIA). Dosud šlo `asset_feed_spec` postavit jen klonem existující Advantage+ kreativy.
-- **Lead ads na úrovni kreativy**: `creative-create --lead-gen-form-id` (typ link/video) přidá lead formulář do CTA. Hlídá gotchu, že Meta vyžaduje i `--link` (error 2061015; placeholder `http://fb.me/` funguje).
-- Z 2.3.0: `creative-clone` přenáší `url_tags` (UTM), `--no-enhancements` (14 Advantage+ featur OPT_OUT), chunked upload videí > 100 MB, varování při ořezu insights.
-- **Testy**: suite rozšířena na 78 testů.
+- **FLEX creative from scratch**: `creative-create --type flex`, the creative type where Meta mixes texts and media per impression. Repeatable `--message` / `--headline` / `--description` (max 5), multiple `--image-hash` and/or `--video-id`, `--ig-user-id` for the IG identity (or `--no-enhancements` → page-backed identity, PBIA). Until now, `asset_feed_spec` could only be built by cloning an existing Advantage+ creative.
+- **Lead ads at the creative level**: `creative-create --lead-gen-form-id` (link/video type) adds a lead form to the CTA. It guards against the gotcha that Meta also requires `--link` (error 2061015; the placeholder `http://fb.me/` works).
+- From 2.3.0: `creative-clone` carries over `url_tags` (UTM), `--no-enhancements` (14 Advantage+ features OPT_OUT), chunked upload for videos > 100 MB, a warning when insights are truncated.
+- **Tests**: the suite now has 78 tests.
 
-Kompletní seznam změn: [CHANGELOG.md](CHANGELOG.md).
+Full list of changes: [CHANGELOG.md](CHANGELOG.md).
 
-## Dva způsoby, jak appku používat
+## Two ways to use the app
 
-**A) Orchestrace přes Claude Code (doporučeno).** Appku řídí AI agent, ty zadáváš úkoly česky. Zkopíruj si tento prompt do Claude Code:
+**A) Orchestration through Claude Code (recommended).** An AI agent drives the app and you give it tasks in plain language. Copy this prompt into Claude Code:
 
-> Naklonuj si repo `https://github.com/faborsky/meta-ads-app.git` do `~/dev/meta-ads-app`, spusť `./setup.sh`, nainstaluj skill podle `skill/INSTALL.md` a proveď mě vyplněním `.env` (potřebuju Meta app, token a ad account ID, postup je v README v sekci „Získání přístupů“). Pak ověř funkčnost přes `./run.sh account`.
+> Clone the repo `https://github.com/faborsky/meta-ads-app.git` into `~/dev/meta-ads-app`, run `./setup.sh`, install the skill following `skill/INSTALL.md` and walk me through filling in `.env` (I need a Meta app, a token and an ad account ID; the steps are in the README under "Getting access"). Then check that it works with `./run.sh account`.
 
-Skill `/meta-ads` pak umí scénáře create / optimize / review-check / creative refresh se zabudovanými bezpečnostními pravidly (plán → schválení → zápis, PAUSED starty, dry-run).
+The `/meta-ads` skill then handles create / optimize / review-check / creative refresh scenarios with built-in safety rules (plan → approval → write, PAUSED starts, dry-run).
 
-**B) Vlastní automatizace.** CLI má stabilní `--json` výstupy, dry-run default, rate-limit guard a retry logiku, takže jde bezpečně volat ze skriptů, cronů nebo vlastních agentů:
+**B) Your own automations.** The CLI has stable `--json` output, dry-run by default, a rate-limit guard and retry logic, so you can safely call it from scripts, cron jobs or your own agents:
 
 ```bash
 ./run.sh campaigns --status ACTIVE --json | jq '.[].name'
 ./run.sh insights --date-preset last_7d --level campaign --json
 ./run.sh campaign-create --name "Test" --objective OUTCOME_TRAFFIC --daily-budget 200          # dry-run
-./run.sh campaign-create --name "Test" --objective OUTCOME_TRAFFIC --daily-budget 200 --confirm # zápis
+./run.sh campaign-create --name "Test" --objective OUTCOME_TRAFFIC --daily-budget 200 --confirm # write
 ```
 
-## Požadavky
+## Requirements
 
 - Python 3.9+
-- Meta developerská aplikace s přístupem k Marketing API (postup níže)
-- Reklamní účet, ke kterému máš roli inzerenta
+- A Meta developer app with Marketing API access (steps below)
+- An ad account where you have the advertiser role
 
-## Instalace
+## Installation
 
 ```bash
 git clone https://github.com/faborsky/meta-ads-app.git
 cd meta-ads-app
-./setup.sh          # vytvoří .venv, nainstaluje závislosti, založí .env
-# vyplň .env (viz níže)
-./run.sh account    # test funkčnosti
+./setup.sh          # creates .venv, installs dependencies, creates .env
+# fill in .env (see below)
+./run.sh account    # smoke test
 ```
 
 ### Windows
 
-Skripty `setup.sh`/`run.sh` jsou bashové, na Windows použij **Git Bash** (součást [Git for Windows](https://git-scm.com/download/win)) nebo **WSL** a postup výše funguje beze změny. Alternativně čistý PowerShell:
+`setup.sh`/`run.sh` are bash scripts. On Windows, use **Git Bash** (part of [Git for Windows](https://git-scm.com/download/win)) or **WSL** and the steps above work unchanged. Or plain PowerShell:
 
 ```powershell
 git clone https://github.com/faborsky/meta-ads-app.git; cd meta-ads-app
 python -m venv .venv; .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env      # vyplň credentials
+copy .env.example .env      # fill in credentials
 python meta_ads_cli.py account
 ```
 
-## Získání přístupů krok za krokem
+## Getting access, step by step
 
-Meta používá jiný model než Google OAuth: místo refresh tokenu máš **user access token s platností 60 dní**, který před vypršením vyměňuješ za nový (CLI to umí samo). Poctivé shrnutí: jednou za ~2 měsíce token obnovíš jedním příkazem; když ho necháš propadnout (nebo si změníš heslo na Facebooku), musíš vygenerovat nový ručně.
+Meta uses a different model than Google OAuth: instead of a refresh token you get a **user access token valid for 60 days**, which you swap for a new one before it expires (the CLI does this for you). So about once every two months you renew the token with one command. If you let it lapse (or change your Facebook password), you have to generate a new one by hand.
 
-Dobrá zpráva pro začátek: **pro práci s vlastním reklamním účtem nepotřebuješ žádné schvalování od Mety** (app review). Výchozí přístupová úroveň Marketing API („Limited access“, dřív „development“) stačí na všechno, co CLI umí. Limituje jen počet API callů za hodinu, což pro jednoho člověka bohatě stačí.
+**You don't need any approval from Meta (app review) to work with your own ad account.** The default Marketing API access level ("Limited access", formerly "development") covers everything the CLI does. It only limits the number of API calls per hour, which is plenty for one person.
 
-### 0) Registrace jako Meta developer (jednorázově)
+### 0) Register as a Meta developer (one-time)
 
-Pokud jsi na [developers.facebook.com](https://developers.facebook.com) ještě nikdy nic nedělal/a:
+If you've never done anything on [developers.facebook.com](https://developers.facebook.com):
 
-1. Přihlas se svým **běžným facebookovým účtem** (tím, který má roli na reklamním účtu, žádný nový účet se nezakládá).
-2. Klikni na **Get Started** (pravý horní roh) a projdi registraci developera: odsouhlasení podmínek, **ověření e-mailu a telefonního čísla**, výběr role (klidně „Other“).
-3. Hotovo, účet se tím nijak nemění, jen smí vytvářet aplikace.
+1. Log in with your **regular Facebook account** (the one that has a role on the ad account; you don't create a new account).
+2. Click **Get Started** (top right) and go through the developer registration: accept the terms, **verify your email and phone number**, pick a role ("Other" is fine).
+3. Done. Your account doesn't change, it's just allowed to create apps.
 
-### 1) Meta aplikace
+### 1) Meta app
 
-1. [developers.facebook.com](https://developers.facebook.com) → **My Apps → Create App** → use case / typ **Business** (název appky je libovolný, třeba „Moje Ads CLI“, appka je jen tvoje a nikdo jiný ji neuvidí).
-2. V aplikaci přidej produkt **Marketing API** (Dashboard → Add product).
-3. **App settings → Basic**: zkopíruj **App ID** a **App Secret** → `META_APP_ID`, `META_APP_SECRET`.
-4. Aplikace musí být v **Live mode** (ne Development), jinak nejde vytvářet kreativy generující page posty. Přepínač je nahoře na dashboardu appky; Live mode může chtít doplnit Privacy Policy URL v Basic settings, pro osobní nástroj stačí odkaz na libovolnou existující stránku s policy.
+1. [developers.facebook.com](https://developers.facebook.com) → **My Apps → Create App** → use case / type **Business** (any app name works, e.g. "My Ads CLI"; the app is yours only and nobody else will see it).
+2. Add the **Marketing API** product to the app (Dashboard → Add product).
+3. **App settings → Basic**: copy the **App ID** and **App Secret** → `META_APP_ID`, `META_APP_SECRET`.
+4. The app has to be in **Live mode** (not Development), otherwise you can't create creatives that generate page posts. The switch is at the top of the app dashboard. Live mode may ask for a Privacy Policy URL in Basic settings; for a personal tool, a link to any existing page with a policy is enough.
 
 ### 2) Access token
 
-1. [Graph API Explorer](https://developers.facebook.com/tools/explorer) → vpravo v **Meta App** vyber svou aplikaci z kroku 1.
-2. **Permissions** (pole „Add a permission“): `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `instagram_basic` (poslední dvě kvůli promoci organiky a `ig-media`).
-3. **Generate Access Token** (přihlásíš se účtem, který má roli na reklamním účtu) → zkopíruj token → `META_ACCESS_TOKEN`. Pokud se dialog ptá, ke kterým stránkám dát přístup, **vyber všechny relevantní**. Bez toho scopes stránek nestačí a čtení postů nebo IG přes stránku selhává (ads příkazy fungují i tak, CLI má fallback).
-4. Token z Exploreru platí jen ~1–2 hodiny, **hned ho vyměň za 60denní**: `./run.sh token-extend --write-env` (zapíše nový token do `.env`, starý zálohuje do `.env.bak`).
+1. [Graph API Explorer](https://developers.facebook.com/tools/explorer) → on the right, under **Meta App**, pick the app from step 1.
+2. **Permissions** ("Add a permission" field): `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `instagram_basic` (the last two for promoting organic posts and `ig-media`).
+3. **Generate Access Token** (log in with the account that has a role on the ad account) → copy the token → `META_ACCESS_TOKEN`. If the dialog asks which Pages to grant access to, **select all the relevant ones**. Without that, the Page scopes aren't enough and reading posts or IG through the Page fails (ads commands still work, the CLI has a fallback).
+4. A token from the Explorer only lasts ~1–2 hours, so **swap it for a 60-day one right away**: `./run.sh token-extend --write-env` (writes the new token to `.env` and backs up the old one to `.env.bak`).
 
-### 3) Ad account a Page
+### 3) Ad account and Page
 
-1. ID reklamního účtu najdeš v [Ads Manageru](https://adsmanager.facebook.com) (URL parametr `act=`) → `META_AD_ACCOUNT_ID` ve formátu `act_XXXXXXXXX`.
-2. Výchozí Facebook Page pro kreativy: `./run.sh pages` vypíše dostupné stránky → `META_PAGE_ID`.
+1. Find your ad account ID in [Ads Manager](https://adsmanager.facebook.com) (the `act=` URL parameter) → `META_AD_ACCOUNT_ID` in the format `act_XXXXXXXXX`.
+2. Default Facebook Page for creatives: `./run.sh pages` lists the available Pages → `META_PAGE_ID`.
 
-### 4) Údržba tokenu
+### 4) Token maintenance
 
-- `./run.sh token-info`: expiry a scopes, každý příkaz navíc varuje na stderr, když token expiruje za < 7 dní.
-- `./run.sh token-extend --write-env`: obnova na dalších 60 dní (jde opakovat, dokud je token platný).
-- Pro server-to-server automatizace zvaž **system user token** z Business Manageru (může být never-expiring), CLI s ním funguje beze změn.
+- `./run.sh token-info`: expiry and scopes. Every command also warns on stderr when the token expires in < 7 days.
+- `./run.sh token-extend --write-env`: renews for another 60 days (repeatable as long as the token is valid).
+- For server-to-server automations, consider a **system user token** from Business Manager (it can be never-expiring). The CLI works with it unchanged.
 
-> **Bezpečnost:** všech 5 hodnot patří **výhradně do `.env`** (je v `.gitignore`). Nikdy je nedávej do kódu, gitu ani chatu.
+> **Security:** all 5 values belong **only in `.env`** (it's in `.gitignore`). Never put them in code, git or a chat.
 
-## Použití: konvence
+## Usage: conventions
 
-- **Dry-run default**: každý zápisový příkaz bez `--confirm` jen validuje (Meta `validate_only`), u endpointů bez validace vytiskne plán. Reálný zápis = přidej `--confirm`.
-- **Vše nové vzniká PAUSED.** Create a duplicate příkazy nic nespouštějí live. **Jediná cesta, jak přes CLI spustit útratu, je explicitní `--status ACTIVE` (resp. `--status-option ACTIVE`) spolu s `--confirm`**. Nic se nespustí omylem.
-- **DELETE je trvalé**: `campaign/adset/ad-delete` mažou jen PAUSED/ARCHIVED entity (`--force` obejde). Preferuj `--status ARCHIVED`. (`creative-delete` brzdu nemá, kreativy PAUSED stav neznají. Použitou kreativu odmítne smazat Meta sama.)
-- **Částky v měně účtu** (CLI ↔ API centy převádí automaticky). Pozor: měna účtu nemusí být CZK; u měn bez haléřů (JPY, HUF, …) CLI nastavování rozpočtů odmítne.
-- **`--json`** kdykoli výstup parsuje stroj.
-- **`--account-id act_XXX`** před příkazem přepne účet (default z `.env`).
-- `--version` vypíše verzi; barevný banner se tiskne jen člověku v terminálu (respektuje `NO_COLOR`, s `--json` nikdy).
+- **Dry-run by default**: every write command without `--confirm` only validates (Meta `validate_only`); for endpoints without validation it prints the plan. For a real write, add `--confirm`.
+- **Everything new is created PAUSED.** Create and duplicate commands never launch anything live. **The only way to start spending through the CLI is an explicit `--status ACTIVE` (or `--status-option ACTIVE`) together with `--confirm`**. Nothing starts by accident.
+- **DELETE is permanent**: `campaign/adset/ad-delete` only delete PAUSED/ARCHIVED entities (`--force` overrides). Prefer `--status ARCHIVED`. (`creative-delete` has no such brake because creatives have no PAUSED state. Meta itself refuses to delete a creative that's in use.)
+- **Amounts in the account currency** (the CLI converts to and from API cents automatically). Note: the account currency isn't necessarily CZK; for currencies without minor units (JPY, HUF, …) the CLI refuses to set budgets.
+- **`--json`** whenever a machine parses the output.
+- **`--account-id act_XXX`** before the command switches the account (default from `.env`).
+- `--version` prints the version; the colored banner is only printed for a human in a terminal (respects `NO_COLOR`, never with `--json`).
 
-### Ochrana účtu (rate limity)
+### Account protection (rate limits)
 
-CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`, varuje > 75 %, throttluje > 90 % a **odmítne další cally ≥ 95 %** na daném účtu. Rate-limited požadavky opakuje s backoffem 5/15/60 s (respektuje `estimated_time_to_regain_access`; při odhadu > 5 min neblokuje terminál a poradí počkat). Stav: `./run.sh api-limits`. Override `METAADS_IGNORE_USAGE_GUARD=1` používej jen, když víš, že hodinové okno už se resetovalo. Guard je tu od toho, aby tě chránil před zablokováním účtu.
+The CLI parses the rate-limit headers after every call, persists usage to `.usage/`, warns above 75 %, throttles above 90 % and **refuses further calls at ≥ 95 %** for that account. Rate-limited requests are retried with a 5/15/60 s backoff (respecting `estimated_time_to_regain_access`; if the estimate is > 5 min, it doesn't block the terminal and tells you to wait). Status: `./run.sh api-limits`. Only use the `METAADS_IGNORE_USAGE_GUARD=1` override when you know the hourly window has already reset. The guard is there to keep your account from getting blocked.
 
-## Příkazy
+## Commands
 
-### Účet & token
+### Account & token
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `account` | Info o reklamním účtu (stav, měna, spend) |
-| `pages` | FB/IG stránky použitelné v kreativách |
-| `api-limits` | Aktuální API usage %, tier, referenční limity |
-| `token-info` | Platnost a scopes tokenu |
-| `token-extend` | Výměna za 60denní token (`--write-env` zapíše do .env) |
+| `account` | Ad account info (status, currency, spend) |
+| `pages` | FB/IG Pages usable in creatives |
+| `api-limits` | Current API usage %, tier, reference limits |
+| `token-info` | Token validity and scopes |
+| `token-extend` | Swap for a 60-day token (`--write-env` writes it to .env) |
 
-### Kampaně
+### Campaigns
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `campaigns` | Výpis kampaní (`--status`, DELETED skryté) |
-| `campaign-detail` | Detail vč. Advantage+ stavu a issues |
-| `campaign-create` | Nová kampaň (PAUSED; `--objective`, `--daily-budget` = CBO, `--bid-strategy`; bez budgetu = ABO + `--adset-budget-sharing`) |
-| `campaign-update` | Změna názvu/statusu/rozpočtu/bid strategie |
-| `campaign-duplicate` | Kopie kampaně (`--deep-copy` vč. sad a reklam) |
-| `campaign-delete` | Trvalé smazání (jen PAUSED/ARCHIVED, `--force`) |
-| `budget-schedule` | Naplánované navýšení rozpočtu na špičky (`--list` / create) |
+| `campaigns` | List campaigns (`--status`, DELETED hidden) |
+| `campaign-detail` | Detail incl. Advantage+ state and issues |
+| `campaign-create` | New campaign (PAUSED; `--objective`, `--daily-budget` = CBO, `--bid-strategy`; no budget = ABO + `--adset-budget-sharing`) |
+| `campaign-update` | Change name/status/budget/bid strategy |
+| `campaign-duplicate` | Copy a campaign (`--deep-copy` incl. ad sets and ads) |
+| `campaign-delete` | Permanent delete (PAUSED/ARCHIVED only, `--force`) |
+| `budget-schedule` | Scheduled budget increases for peak periods (`--list` / create) |
 
-### Ad sety
+### Ad sets
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `adsets` | Výpis ad setů (`--campaign-id`, `--status`) |
-| `adset-detail` | Detail vč. cílení, DSA a issues |
-| `adset-create` | Nový ad set (PAUSED; `--countries`, `--advantage-audience`, placementy, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`) |
-| `adset-update` | Změny vč. merge cílení přes convenience flagy |
-| `adset-duplicate` | Kopie ad setu (`--campaign-id` = cílová kampaň) |
-| `adset-delete` | Trvalé smazání (jen PAUSED/ARCHIVED, `--force`) |
+| `adsets` | List ad sets (`--campaign-id`, `--status`) |
+| `adset-detail` | Detail incl. targeting, DSA and issues |
+| `adset-create` | New ad set (PAUSED; `--countries`, `--advantage-audience`, placements, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`) |
+| `adset-update` | Changes incl. targeting merge via convenience flags |
+| `adset-duplicate` | Copy an ad set (`--campaign-id` = target campaign) |
+| `adset-delete` | Permanent delete (PAUSED/ARCHIVED only, `--force`) |
 
-### Reklamy
+### Ads
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `ads` | Výpis reklam (`--adset-id`/`--campaign-id`/`--status`) |
-| `ad-detail` | Detail vč. kreativy, issues a review feedbacku |
-| `ad-review` | Reklamy v review / zamítnuté / s problémy + důvody |
-| `ad-create` | Nová reklama (PAUSED; `--creative-id`) |
-| `ad-update` | Změna názvu/statusu/kreativy (swap = re-review) |
-| `ad-duplicate` | Kopie reklamy |
-| `ad-delete` | Trvalé smazání (jen PAUSED/ARCHIVED, `--force`) |
+| `ads` | List ads (`--adset-id`/`--campaign-id`/`--status`) |
+| `ad-detail` | Detail incl. creative, issues and review feedback |
+| `ad-review` | Ads in review / rejected / with issues + reasons |
+| `ad-create` | New ad (PAUSED; `--creative-id`) |
+| `ad-update` | Change name/status/creative (swap = re-review) |
+| `ad-duplicate` | Copy an ad |
+| `ad-delete` | Permanent delete (PAUSED/ARCHIVED only, `--force`) |
 
-### Kreativy & média
+### Creatives & media
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `creatives` | Výpis kreativ |
-| `creative-detail` | Detail vč. asset_feed_spec |
-| `creative-create` | Kreativa link/video/photo/carousel/**flex** (flex = více textů a médií, opakovatelné flagy; `--lead-gen-form-id` pro lead ads; `--no-enhancements` vypne Advantage+ úpravy) |
-| `creative-clone` | Klon Advantage+ kreativy se swapem videa/obrázku/URL (přenáší `url_tags`; `--url-tags` přepíše, `--no-enhancements`) |
-| `creative-from-post` | Kreativa z existujícího FB postu (promoce organiky; `--no-enhancements`) |
-| `creative-from-ig` | Kreativa z IG postu/Reelu (promoce organiky; `--no-enhancements`) |
-| `ig-media` | Výpis IG médií page-connected účtu |
-| `preview` | HTML náhled reklamy/kreativy (`--format`, `--out soubor.html`) |
-| `creative-delete` | Trvalé smazání kreativy (bez PAUSED brzdy, kreativy status nemají; použitou odmítne Meta) |
-| `image-upload` | Upload obrázku → hash (s lint kontrolou rozměrů; **zapisuje rovnou**, bez dry-runu, plní jen knihovnu médií) |
-| `video-upload` | Upload videa → ID (`--wait` počká na zpracování; > 100 MB automaticky chunked, `--chunked` vynutí; **zapisuje rovnou**, plní jen knihovnu médií) |
+| `creatives` | List creatives |
+| `creative-detail` | Detail incl. asset_feed_spec |
+| `creative-create` | Link/video/photo/carousel/**flex** creative (flex = multiple texts and media, repeatable flags; `--lead-gen-form-id` for lead ads; `--no-enhancements` turns off Advantage+ enhancements) |
+| `creative-clone` | Clone an Advantage+ creative with a video/image/URL swap (carries over `url_tags`; `--url-tags` overrides, `--no-enhancements`) |
+| `creative-from-post` | Creative from an existing FB post (promoting organic; `--no-enhancements`) |
+| `creative-from-ig` | Creative from an IG post/Reel (promoting organic; `--no-enhancements`) |
+| `ig-media` | List IG media of the page-connected account |
+| `preview` | HTML preview of an ad/creative (`--format`, `--out file.html`) |
+| `creative-delete` | Permanent creative delete (no PAUSED brake, creatives have no status; Meta refuses one in use) |
+| `image-upload` | Upload an image → hash (with a dimension lint check; **writes immediately**, no dry-run, only fills the media library) |
+| `video-upload` | Upload a video → ID (`--wait` waits for processing; > 100 MB chunked automatically, `--chunked` forces it; **writes immediately**, only fills the media library) |
 
-### Insights & analýza
+### Insights & analysis
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `insights` | Výkonová data (breakdowny vč. asset, atribuce `1d_click`/`7d_click`/`28d_click`/`1d_view`/`1d_ev`, filtering, sort; varuje při ořezu nad `--limit`) |
-| `insights-report` | Async report pro velké dotazy (varuje při dosažení stropu 5000 řádků) |
-| `pulse` | Digest účtu: delty, movery, review, limity, token (`--days`) |
-| `activities` | Historie změn účtu (`--since`, `--category`, `--object-id`) |
+| `insights` | Performance data (breakdowns incl. asset, attribution `1d_click`/`7d_click`/`28d_click`/`1d_view`/`1d_ev`, filtering, sort; warns when truncated above `--limit`) |
+| `insights-report` | Async report for large queries (warns when it hits the 5000-row cap) |
+| `pulse` | Account digest: deltas, movers, review, limits, token (`--days`) |
+| `activities` | Account change history (`--since`, `--category`, `--object-id`) |
 
-### Konverze (read-only)
+### Conversions (read-only)
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `pixels` | Pixely/datasety účtu (last_fired_time) |
-| `custom-conversions` | Custom konverze vč. policy příznaků |
+| `pixels` | The account's pixels/datasets (last_fired_time) |
+| `custom-conversions` | Custom conversions incl. policy flags |
 
 ### Targeting search
 
-| Příkaz | Popis |
+| Command | Description |
 |---|---|
-| `interest-search` | Hledání zájmů (`--q`) |
-| `interest-suggest` | Návrhy příbuzných zájmů |
-| `interest-validate` | Validace názvů zájmů |
-| `geo-search` | Geo klíče (země/region/město/PSČ) |
-| `locale-search` | Locale klíče pro jazykové cílení |
+| `interest-search` | Search interests (`--q`) |
+| `interest-suggest` | Suggestions for related interests |
+| `interest-validate` | Validate interest names |
+| `geo-search` | Geo keys (country/region/city/ZIP) |
+| `locale-search` | Locale keys for language targeting |
 
-## Skill pro Claude Code (/meta-ads)
+## Claude Code skill (/meta-ads)
 
-V `skill/meta-ads/` je operátorská skill se scénáři (create, optimize, review-check, promoce organiky, creative refresh) a bezpečnostními pravidly. Instalace: [skill/INSTALL.md](skill/INSTALL.md).
+`skill/meta-ads/` contains an operator skill with scenarios (create, optimize, review-check, promoting organic posts, creative refresh) and safety rules. Installation: [skill/INSTALL.md](skill/INSTALL.md).
 
-## Testy
+## Tests
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest tests/
 ```
 
-Suite pokrývá bezpečnostní mechanismy (redakce tokenů, rate-limit guard, dry-run mutací, retry politiku, atomický zápis `.env`). Běží kompletně offline, bez credentials.
+The suite covers the safety mechanisms (token redaction, rate-limit guard, mutation dry-run, retry policy, atomic `.env` writes). It runs fully offline, without credentials.
 
-## Dokumentace
+## Documentation
 
-- [CHANGELOG.md](CHANGELOG.md): historie verzí (sleduj přes Watch → Custom → Releases)
-- [docs/api-notes.md](docs/api-notes.md): reálné chování Marketing API vč. živě ověřených quirků
-- [CLAUDE.md](CLAUDE.md): orientace pro AI agenty (struktura kódu, safety, release checklist)
+- [CHANGELOG.md](CHANGELOG.md): version history (follow via Watch → Custom → Releases)
+- [docs/api-notes.md](docs/api-notes.md): how the Marketing API actually behaves, incl. live-verified quirks
+- [CLAUDE.md](CLAUDE.md): orientation for AI agents (code structure, safety, release checklist)
 
-## Chyby a náměty
+## Bugs and ideas
 
-Něco nefunguje nebo chybí? Založ **GitHub Issue**. Pull requesty vítám, repo je primárně výukové. Drž se stylu okolního kódu a přilož test.
+If something is broken or missing, open a **GitHub Issue**. Pull requests are welcome; the repo is primarily for learning. Match the style of the surrounding code and include a test.
 
-## Licence
+## License
 
 [MIT](LICENSE) © 2026 Jindřich Fáborský
+
+## Author
+
+[Jindřich Fáborský](https://www.faborsky.com), marketer and educator from Prague. I teach marketers to build their own tools with AI.
