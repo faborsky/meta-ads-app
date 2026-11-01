@@ -1,6 +1,6 @@
 # Meta Ads App — CLI for the Meta Marketing API
 
-Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.4.0, 47 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
+Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.5.0, 52 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
 
 ## Setup
 
@@ -18,11 +18,11 @@ Credentials in `.env`: `META_ACCESS_TOKEN` (60-day long-lived), `META_AD_ACCOUNT
 - `metaads/formatting.py` — output helpers (no API logic)
 - `metaads/lint.py` — preflight checks: text lengths/style (Meta editorial policy), URL, CTA, image dimensions
 - `metaads/cli.py` — argparse wiring; `_cmd()` helper = parser/dispatch parity by construction
-- `metaads/commands/*.py` — one module per domain (account, auth, campaigns, adsets, ads, creatives, media, insights, pulse, activity, conversions, targeting); no shared mutable module state
+- `metaads/commands/*.py` — one module per domain (account, auth, campaigns, adsets, ads, creatives, media, insights, pulse, activity, conversions, audiences, targeting); no shared mutable module state
 - `scripts/check_docs_consistency.py` — CLI ↔ docs ↔ skill consistency gate
 - `tests/` — offline pytest suite (no credentials needed): `venv/bin/python -m pytest tests/`; dev deps in `requirements-dev.txt`
 
-## Commands (47, grouped)
+## Commands (52, grouped)
 
 - **Account & token**: `account`, `pages`, `api-limits`, `token-info`, `token-extend`
 - **Campaigns**: `campaigns`, `campaign-detail`, `campaign-create`, `campaign-update`, `campaign-duplicate`, `campaign-delete`, `budget-schedule`
@@ -31,6 +31,7 @@ Credentials in `.env`: `META_ACCESS_TOKEN` (60-day long-lived), `META_AD_ACCOUNT
 - **Creatives & media**: `creatives`, `creative-detail`, `creative-create`, `creative-clone`, `creative-from-post`, `creative-from-ig`, `ig-media`, `preview`, `creative-delete`, `image-upload`, `video-upload`
 - **Insights & analysis**: `insights`, `insights-report`, `pulse`, `activities`
 - **Conversions (read-only)**: `pixels`, `custom-conversions`
+- **Custom audiences**: `audiences`, `audience-create-website`, `audience-create-customerlist`, `audience-add-users`, `audience-create-lookalike`
 - **Targeting search**: `interest-search`, `interest-suggest`, `interest-validate`, `geo-search`, `locale-search`
 
 Full flags: README.md command tables, or `--help` per command.
@@ -43,7 +44,8 @@ Full flags: README.md command tables, or `--help` per command.
 - Exception to dry-run: `image-upload`/`video-upload` write directly (media library only, no spend risk).
 - Preflight lint runs locally before creative writes (text lengths, CAPS/punctuation/emoji, URL, CTA, image dimensions).
 - Listings hide `effective_status: DELETED` rows by default.
-- Always use `--json` when parsing output programmatically.
+- Always use `--json` when parsing output programmatically. Listings warn `⚠ Truncated` on stderr beyond `--limit` (page size capped at 100 in `api._paginate`).
+- Customer lists: PII is hashed only in `audiences.build_users_payload()` (tests guard it); audience writes have no validate_only — dry-run is a local plan.
 
 ## ⚠️ Critical for automation (read before scripting writes)
 
@@ -59,6 +61,8 @@ Full flags: README.md command tables, or `--help` per command.
 - **Token dies without warning** on password change (error 190/460) — then `token-extend` can't help, a fresh token from Graph API Explorer is needed. Normal flow: `token-extend --write-env` before the 60-day expiry (CLI warns <7 days).
 - **Budget in cents** internally; CLI accepts account currency. Ad set budget changes limited to 4×/hour (subcode 1487632).
 - Account currency may not be CZK — check `account` before interpreting spend numbers.
+- **`--account-id` + Page from `.env` = wrong-brand risk** (an ad ran under another client's Page); `resolve_page_id` warns — pass `--page-id`.
+- API pinned v25.0; `META_API_VERSION` in `.env` overrides (v26 pitfalls in api-notes).
 - API details & verified quirks: [docs/api-notes.md](docs/api-notes.md).
 
 ## Release checklist

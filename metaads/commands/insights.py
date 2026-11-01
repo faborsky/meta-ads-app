@@ -190,9 +190,10 @@ def cmd_insights_report(args) -> None:
     else:
         _die("ERROR: Report timed out after 10 minutes.")
 
-    results = api._paginate(f"{report_run_id}/insights", {"limit": 500}, max_items=REPORT_ROW_CAP)
-    if len(results) >= REPORT_ROW_CAP:
-        _err(f"⚠ Row cap {REPORT_ROW_CAP} reached — results may be truncated. "
+    results, truncated = api._paginate_ex(f"{report_run_id}/insights", {"limit": 500},
+                                          max_items=REPORT_ROW_CAP, page_size=500)
+    if truncated:
+        _err(f"⚠ Row cap {REPORT_ROW_CAP} reached — more rows exist. "
              "Narrow the query (date range, level, filtering).")
 
     if args.json:

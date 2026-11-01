@@ -8,19 +8,25 @@ from metaads import api
 from metaads.commands.common import (
     account_of,
     delete_with_brake,
-    drop_deleted,
+    deleted_filter,
     parse_genders,
     parse_json_arg,
     status_filter_param,
 )
-from metaads.formatting import _budget_to_cents, _die, _format_budget, _output_json, _truncate
+from metaads.formatting import _budget_to_cents, _die, _err, _format_budget, _output_json, _truncate
 
 OPTIMIZATION_GOALS = [
     "REACH", "IMPRESSIONS", "LINK_CLICKS", "LANDING_PAGE_VIEWS",
     "OFFSITE_CONVERSIONS", "CONVERSATIONS", "LEAD_GENERATION",
     "VALUE", "APP_INSTALLS", "QUALITY_LEAD", "ENGAGED_USERS",
     "THRUPLAY", "POST_ENGAGEMENT", "PAGE_LIKES",
+    # Instagram profile visits: PROFILE_VISIT under OUTCOME_TRAFFIC,
+    # PROFILE_AND_PAGE_ENGAGEMENT under OUTCOME_ENGAGEMENT; both need
+    # destination_type=INSTAGRAM_PROFILE + promoted_object.page_id.
+    "PROFILE_VISIT", "PROFILE_AND_PAGE_ENGAGEMENT",
 ]
+
+PROFILE_VISIT_GOALS = ("PROFILE_VISIT", "PROFILE_AND_PAGE_ENGAGEMENT")
 
 BID_STRATEGIES = [
     "LOWEST_COST_WITHOUT_CAP", "LOWEST_COST_WITH_BID_CAP",
@@ -125,8 +131,8 @@ def cmd_adsets(args) -> None:
     params: dict = {"fields": ADSET_FIELDS, "limit": args.limit}
     params.update(status_filter_param(args.status))
 
-    adsets = api._paginate(base_endpoint, params, max_items=args.limit)
-    adsets = drop_deleted(adsets, args.status)
+    adsets = api._paginate(base_endpoint, params, max_items=args.limit,
+                           keep=deleted_filter(args.status))
 
     if args.json:
         _output_json(adsets)
@@ -247,6 +253,20 @@ def cmd_adset_create(args) -> None:
         params["dsa_payor"] = args.dsa_payor
     if args.dsa_beneficiary:
         params["dsa_beneficiary"] = args.dsa_beneficiary
+    destination = (getattr(args, "destination_type", None) or "").strip().upper()
+    if destination:
+        params["destination_type"] = destination
+    if args.optimization_goal in PROFILE_VISIT_GOALS:
+        if not destination:
+            _err(f"⚠ --optimization-goal {args.optimization_goal} normally needs "
+                 "--destination-type INSTAGRAM_PROFILE (Instagram profile visit ads).")
+        if "page_id" not in (args.promoted_object or ""):
+            _err('⚠ Profile-visit ad sets need --promoted-object \'{"page_id":"<PAGE_ID>"}\' '
+                 "(the Page connected to the IG account) — validate_only will refuse without it.")
+    # Dynamic creative (incl. creative-create --type flex) ads can only live in
+    # an ad set flagged as such; the flag can't be added after create.
+    if getattr(args, "dynamic_creative", False):
+        params["is_dynamic_creative"] = "true"
 
     data, executed = api.mutate(f"{account_id}/adsets", params, args.confirm)
 

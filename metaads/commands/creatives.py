@@ -7,7 +7,7 @@ import copy
 import json
 
 from metaads import api, lint
-from metaads.commands.common import account_of, drop_deleted, parse_json_arg
+from metaads.commands.common import account_of, deleted_filter, parse_json_arg, resolve_page_id
 from metaads.formatting import _die, _err, _output_json, _truncate
 
 CREATIVE_LIST_FIELDS = "id,name,status,thumbnail_url,title,body,link_url,image_url,call_to_action_type,object_type"
@@ -23,8 +23,8 @@ def cmd_creatives(args) -> None:
     account_id = account_of(args)
     params: dict = {"fields": CREATIVE_LIST_FIELDS, "limit": args.limit}
 
-    creatives = api._paginate(f"{account_id}/adcreatives", params, max_items=args.limit)
-    creatives = drop_deleted(creatives, None)
+    creatives = api._paginate(f"{account_id}/adcreatives", params, max_items=args.limit,
+                              keep=deleted_filter(None))
 
     if args.json:
         _output_json(creatives)
@@ -170,6 +170,21 @@ def _build_flex_spec(args, page_id: str, messages: list, headlines: list,
     return {"object_story_spec": json.dumps(oss), "asset_feed_spec": json.dumps(afs)}
 
 
+def _story_identity(args, page_id: str) -> dict:
+    """object_story_spec identity: page_id ± instagram_user_id (--ig-user-id).
+
+    Profile-visit ads (CTA VIEW_INSTAGRAM_PROFILE) need instagram_user_id.
+    """
+    identity: dict = {"page_id": page_id}
+    ig_user_id = getattr(args, "ig_user_id", None)
+    if ig_user_id:
+        identity["instagram_user_id"] = ig_user_id
+    elif getattr(args, "call_to_action", None) == "VIEW_INSTAGRAM_PROFILE":
+        _err("⚠ CTA VIEW_INSTAGRAM_PROFILE without --ig-user-id — profile-visit creatives "
+             "need the IG business account in object_story_spec.instagram_user_id.")
+    return identity
+
+
 def cmd_creative_create(args) -> None:
     """Create a new ad creative (dry-run/validate by default).
 
@@ -177,7 +192,7 @@ def cmd_creative_create(args) -> None:
     asset_feed_spec (multiple texts + media, no customization rules).
     """
     account_id = account_of(args)
-    page_id = args.page_id or api.META_PAGE_ID
+    page_id = resolve_page_id(args)
 
     if not page_id:
         _die("ERROR: --page-id required (or set META_PAGE_ID in .env).")
@@ -234,10 +249,12 @@ def cmd_creative_create(args) -> None:
             link_data["image_hash"] = image_hash
         elif args.image_url:
             link_data["picture"] = args.image_url
-        cta = _build_cta(args.call_to_action, lead_form)
+        # Profile-visit ads carry the profile URL in the CTA value too (docs).
+        cta_link = args.link if args.call_to_action == "VIEW_INSTAGRAM_PROFILE" else None
+        cta = _build_cta(args.call_to_action, lead_form, link=cta_link)
         if cta:
             link_data["call_to_action"] = cta
-        params["object_story_spec"] = json.dumps({"page_id": page_id, "link_data": link_data})
+        params["object_story_spec"] = json.dumps({**_story_identity(args, page_id), "link_data": link_data})
 
     elif creative_type == "video":
         if not video_id:
@@ -250,13 +267,13 @@ def cmd_creative_create(args) -> None:
         cta = _build_cta(args.call_to_action, lead_form, link=args.link or "")
         if cta:
             video_data["call_to_action"] = cta
-        params["object_story_spec"] = json.dumps({"page_id": page_id, "video_data": video_data})
+        params["object_story_spec"] = json.dumps({**_story_identity(args, page_id), "video_data": video_data})
 
     elif creative_type == "photo":
         if not image_hash:
             _die("ERROR: --image-hash required for photo creative.")
         params["object_story_spec"] = json.dumps({
-            "page_id": page_id,
+            **_story_identity(args, page_id),
             "photo_data": {"image_hash": image_hash, "message": message or ""},
         })
 
@@ -329,7 +346,7 @@ def cmd_creative_clone(args) -> None:
     lint.lint_url(args.new_url)
 
     orig = api._api_call("GET", args.creative_id, {
-        "fields": "object_story_spec,asset_feed_spec,degrees_of_freedom_spec,url_tags",
+        "fields": "object_story_spec,asset_feed_spec,degrees_of_freedom_spec,url_tags,product_set_id",
     })
     afs = copy.deepcopy(orig.get("asset_feed_spec") or {})
     if not afs:
@@ -380,6 +397,11 @@ def cmd_creative_clone(args) -> None:
     url_tags = args.url_tags or orig.get("url_tags")
     if url_tags:
         payload["url_tags"] = url_tags
+    # product_set_id is top-level on dynamic (catalogue) creatives; without it
+    # a clone fails with "Dynamic Creative Missing Product Set ID".
+    product_set_id = getattr(args, "product_set_id", None) or orig.get("product_set_id")
+    if product_set_id:
+        payload["product_set_id"] = str(product_set_id)
     if args.no_enhancements:
         payload["degrees_of_freedom_spec"] = _no_enhancements_spec()
     elif dof:
@@ -416,7 +438,7 @@ def cmd_creative_from_post(args) -> None:
 
     post_id = args.post_id
     if "_" not in post_id:
-        page_id = args.page_id or api.META_PAGE_ID
+        page_id = resolve_page_id(args)
         if not page_id:
             _die("ERROR: --post-id without PAGEID_ prefix needs --page-id (or META_PAGE_ID in .env).")
         post_id = f"{page_id}_{post_id}"
@@ -479,7 +501,7 @@ def _resolve_ig_user(page_id: str, account_id: str | None = None) -> dict:
 def cmd_creative_from_ig(args) -> None:
     """Create a creative from an existing Instagram post/Reel (boost organic IG content)."""
     account_id = account_of(args)
-    page_id = args.page_id or api.META_PAGE_ID
+    page_id = resolve_page_id(args)
     if not page_id:
         _die("ERROR: --page-id required (or META_PAGE_ID in .env).")
 
@@ -495,13 +517,17 @@ def cmd_creative_from_ig(args) -> None:
     }
     if args.no_enhancements:
         params["degrees_of_freedom_spec"] = _no_enhancements_spec()
-    if args.call_to_action:
-        lint.lint_cta(args.call_to_action)
-        lint.lint_url(args.link)
-        cta: dict = {"type": args.call_to_action}
-        if args.link:
-            cta["value"] = {"link": args.link}
-        params["call_to_action"] = json.dumps(cta)
+    # Default NO_BUTTON: without any call_to_action, Ads Manager injects a
+    # link-less button in awareness ad sets (REACH, AD_RECALL_LIFT) and its
+    # editor flags error #2061015 — invisible to the API (issues_info empty).
+    # Object form only; flat call_to_action_type fails with code 3.
+    cta_type = args.call_to_action or "NO_BUTTON"
+    lint.lint_cta(cta_type)
+    lint.lint_url(args.link)
+    cta: dict = {"type": cta_type}
+    if args.link:
+        cta["value"] = {"link": args.link}
+    params["call_to_action"] = json.dumps(cta)
 
     data, executed = api.mutate(f"{account_id}/adcreatives", params, args.confirm)
 
@@ -516,7 +542,7 @@ def cmd_creative_from_ig(args) -> None:
 
 def cmd_ig_media(args) -> None:
     """List Instagram media of the page-connected IG account (for creative-from-ig)."""
-    page_id = args.page_id or api.META_PAGE_ID
+    page_id = resolve_page_id(args)
     if not page_id:
         _die("ERROR: --page-id required (or META_PAGE_ID in .env).")
 

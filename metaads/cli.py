@@ -31,6 +31,14 @@ from metaads.commands.adsets import (
     cmd_adset_update,
     cmd_adsets,
 )
+from metaads.commands.audiences import (
+    CUSTOMER_FILE_SOURCES,
+    cmd_audience_add_users,
+    cmd_audience_create_customerlist,
+    cmd_audience_create_lookalike,
+    cmd_audience_create_website,
+    cmd_audiences,
+)
 from metaads.commands.auth import cmd_token_extend, cmd_token_info
 from metaads.commands.campaigns import (
     OBJECTIVES,
@@ -65,7 +73,38 @@ from metaads.commands.targeting import (
     cmd_locale_search,
 )
 
+# effective_status values grow with each level: an ad set can also be
+# CAMPAIGN_PAUSED, an ad also ADSET_PAUSED and every review state. Filtering on
+# ACTIVE/PAUSED alone silently hides everything under a paused parent.
 LIST_STATUSES = ["ACTIVE", "PAUSED", "ARCHIVED", "DELETED"]
+CAMPAIGN_LIST_STATUSES = LIST_STATUSES + ["IN_PROCESS", "WITH_ISSUES"]
+ADSET_LIST_STATUSES = CAMPAIGN_LIST_STATUSES + ["CAMPAIGN_PAUSED"]
+AD_LIST_STATUSES = ADSET_LIST_STATUSES + [
+    "ADSET_PAUSED", "DISAPPROVED", "PENDING_REVIEW", "PREAPPROVED", "PENDING_BILLING_INFO",
+]
+
+
+def status_list(allowed: list[str]):
+    """argparse type for --status: one value or a comma-separated set.
+
+    argparse `choices` can't validate a comma-joined string, so the check lives
+    here and the error names the offending value.
+    """
+    allowed_set = set(allowed)
+
+    def parse(value: str) -> str:
+        values = [v.strip().upper() for v in str(value).split(",") if v.strip()]
+        if not values:
+            raise argparse.ArgumentTypeError("--status is empty")
+        for v in values:
+            if v not in allowed_set:
+                raise argparse.ArgumentTypeError(
+                    f"'{v}' is not a valid status here. Pick from: {', '.join(allowed)}")
+        return ",".join(values)
+
+    return parse
+
+
 STATUS_CHOICES = ["ACTIVE", "PAUSED"]
 UPDATE_STATUS_CHOICES = ["ACTIVE", "PAUSED", "ARCHIVED"]
 COPY_STATUS_CHOICES = ["ACTIVE", "PAUSED", "INHERITED_FROM_SOURCE"]
@@ -160,7 +199,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     # ----- Campaigns ------------------------------------------------------
     sp = _cmd(sub, "campaigns", cmd_campaigns, "List campaigns (DELETED hidden by default)")
-    sp.add_argument("--status", choices=LIST_STATUSES, help="Filter by effective status")
+    sp.add_argument("--status", type=status_list(CAMPAIGN_LIST_STATUSES), metavar="STATUS[,STATUS...]",
+                    help=f"Filter by effective status: {', '.join(CAMPAIGN_LIST_STATUSES)}")
     sp.add_argument("--limit", type=int, default=100)
 
     sp = _cmd(sub, "campaign-detail", cmd_campaign_detail, "Campaign detail incl. Advantage+ state & issues")
@@ -210,7 +250,8 @@ def build_parser() -> argparse.ArgumentParser:
     # ----- Ad sets --------------------------------------------------------
     sp = _cmd(sub, "adsets", cmd_adsets, "List ad sets (DELETED hidden by default)")
     sp.add_argument("--campaign-id", help="Filter by campaign")
-    sp.add_argument("--status", choices=LIST_STATUSES)
+    sp.add_argument("--status", type=status_list(ADSET_LIST_STATUSES), metavar="STATUS[,STATUS...]",
+                    help=f"Filter by effective status: {', '.join(ADSET_LIST_STATUSES)}")
     sp.add_argument("--limit", type=int, default=100)
 
     sp = _cmd(sub, "adset-detail", cmd_adset_detail, "Ad set detail incl. targeting & issues")
@@ -242,6 +283,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--end-time")
     sp.add_argument("--status", default="PAUSED", choices=STATUS_CHOICES)
     sp.add_argument("--promoted-object", help="JSON promoted object spec (pixel_id + custom_event_type,...)")
+    sp.add_argument("--destination-type",
+                    help="Where the ad sends people, e.g. INSTAGRAM_PROFILE (with PROFILE_VISIT), "
+                         "WEBSITE, ON_POST, MESSENGER, WHATSAPP")
+    sp.add_argument("--dynamic-creative", action="store_true",
+                    help="is_dynamic_creative=true — required for creative-create --type flex; "
+                         "create-time only, Meta then allows 1 ad per ad set")
     sp.add_argument("--dsa-payor", help="EU DSA: who pays for the ad")
     sp.add_argument("--dsa-beneficiary", help="EU DSA: who benefits from the ad")
 
@@ -283,7 +330,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = _cmd(sub, "ads", cmd_ads, "List ads (DELETED hidden by default)")
     sp.add_argument("--adset-id", help="Filter by ad set")
     sp.add_argument("--campaign-id", help="Filter by campaign")
-    sp.add_argument("--status", choices=LIST_STATUSES)
+    sp.add_argument("--status", type=status_list(AD_LIST_STATUSES), metavar="STATUS[,STATUS...]",
+                    help=f"Filter by effective status: {', '.join(AD_LIST_STATUSES)}")
     sp.add_argument("--limit", type=int, default=100)
 
     sp = _cmd(sub, "ad-detail", cmd_ad_detail, "Ad detail incl. creative, issues & review feedback")
@@ -344,7 +392,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--lead-gen-form-id",
                     help="Lead form ID → CTA value (link/video; requires --link, http://fb.me/ works)")
     sp.add_argument("--ig-user-id",
-                    help="IG identity for flex (or use --no-enhancements → page-backed identity, PBIA)")
+                    help="IG identity (object_story_spec.instagram_user_id): needed for profile-visit "
+                         "ads; for flex alternatively --no-enhancements → page-backed identity, PBIA")
     sp.add_argument("--no-enhancements", action="store_true",
                     help="Opt out of all Advantage+ enhancements (14 features, enroll_status=OPT_OUT)")
 
@@ -357,6 +406,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--swap-image", help="New fallback image hash (collapses images[] to one entry)")
     sp.add_argument("--new-url", help="New landing page URL (replaces website_url in link_urls[])")
     sp.add_argument("--url-tags", help="Override URL tags (default: carried over from the source creative)")
+    sp.add_argument("--product-set-id",
+                    help="Catalogue product set for the clone (default: carried over from a "
+                         "dynamic/catalogue source creative)")
     sp.add_argument("--no-enhancements", action="store_true",
                     help="Replace source enhancement spec with full opt-out (14 features OPT_OUT)")
     sp.add_argument("--swap-on-ad", help="Ad ID to point at the new creative (triggers re-review)")
@@ -377,7 +429,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--page-id", help="Page connected to the IG account (default META_PAGE_ID)")
     sp.add_argument("--ig-user-id", help="IG business account ID (auto-resolved from page)")
     sp.add_argument("--name", required=True)
-    sp.add_argument("--call-to-action", help="Optional CTA type")
+    sp.add_argument("--call-to-action",
+                    help="CTA type (default NO_BUTTON — without it Ads Manager shows error #2061015 "
+                         "in awareness ad sets); VIEW_INSTAGRAM_PROFILE + --link for profile-visit ads")
     sp.add_argument("--link", help="CTA landing URL")
     sp.add_argument("--no-enhancements", action="store_true",
                     help="Opt out of all Advantage+ enhancements (14 features, enroll_status=OPT_OUT)")
@@ -435,6 +489,51 @@ def build_parser() -> argparse.ArgumentParser:
     _cmd(sub, "pixels", cmd_pixels, "List account pixels/datasets (read-only)")
     sp = _cmd(sub, "custom-conversions", cmd_custom_conversions, "List custom conversions (read-only)")
     sp.add_argument("--limit", type=int, default=100)
+
+    # ----- Custom audiences -----------------------------------------------
+    sp = _cmd(sub, "audiences", cmd_audiences, "List custom audiences (read-only)")
+    sp.add_argument("--limit", type=int, default=100)
+
+    sp = _cmd(sub, "audience-create-website", cmd_audience_create_website,
+              "Website Custom Audience from pixel events", write=True)
+    sp.add_argument("--name", required=True, help="Audience name")
+    sp.add_argument("--pixel-id", help="Pixel ID (auto-detected if the account has exactly one)")
+    sp.add_argument("--event", help="Standard event to include, e.g. InitiateCheckout")
+    sp.add_argument("--exclude-event", help="Standard event to exclude, e.g. Purchase")
+    sp.add_argument("--url-contains", help="Extra inclusion filter on URL (i_contains)")
+    sp.add_argument("--days", type=int, default=30, help="Retention 1-365 (default 30)")
+    sp.add_argument("--prefill", type=int, choices=[0, 1], default=1,
+                    help="Include activity from before creation (default 1)")
+    sp.add_argument("--description")
+
+    sp = _cmd(sub, "audience-create-customerlist", cmd_audience_create_customerlist,
+              "Customer List audience from CSV (SHA256-hashed locally)", write=True)
+    sp.add_argument("--name", required=True, help="Audience name")
+    sp.add_argument("--csv", required=True, help="UTF-8 CSV with an email and/or phone column")
+    sp.add_argument("--country-code", help="Dialling prefix for numbers without +/00, digits only, e.g. 420")
+    sp.add_argument("--customer-file-source", default="USER_PROVIDED_ONLY",
+                    choices=CUSTOMER_FILE_SOURCES,
+                    help="Where the data came from (default USER_PROVIDED_ONLY)")
+    sp.add_argument("--preview", type=int, default=3,
+                    help="How many masked sample rows to show in dry-run (default 3)")
+    sp.add_argument("--description")
+
+    sp = _cmd(sub, "audience-add-users", cmd_audience_add_users,
+              "Add people from CSV to an existing customer-list audience", write=True)
+    sp.add_argument("--audience-id", required=True)
+    sp.add_argument("--csv", required=True, help="UTF-8 CSV with an email and/or phone column")
+    sp.add_argument("--country-code", help="Dialling prefix for numbers without +/00, digits only, e.g. 420")
+
+    sp = _cmd(sub, "audience-create-lookalike", cmd_audience_create_lookalike,
+              "Lookalike Audience from an existing source audience", write=True)
+    sp.add_argument("--name", required=True, help="Audience name")
+    sp.add_argument("--source-id", required=True, help="Source (seed) custom audience ID")
+    sp.add_argument("--country", required=True, help="ISO country code, e.g. CZ")
+    sp.add_argument("--ratio", type=float, default=1.0,
+                    help="Size in percent of the country, 1-20 (default 1)")
+    sp.add_argument("--starting-ratio", type=float,
+                    help="Lower edge of the band in percent, e.g. 1 with --ratio 3")
+    sp.add_argument("--description")
 
     # ----- Targeting search -----------------------------------------------
     sp = _cmd(sub, "interest-search", cmd_interest_search, "Search detailed-targeting interests")

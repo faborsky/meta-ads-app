@@ -10,7 +10,7 @@ Autor: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Was es kann
 
-- 47 Befehle für Kampagnen, Anzeigengruppen, Anzeigen, Creatives (inkl. FLEX und Lead Ads), Insights und Targeting-Suche.
+- 52 Befehle für Kampagnen, Anzeigengruppen, Anzeigen, Creatives (inkl. FLEX und Lead Ads), Insights und Targeting-Suche.
 - Standardmäßig sicher: Ohne `--confirm` ist jeder Schreibvorgang nur ein Dry-Run, alles Neue entsteht PAUSED.
 - Schützt das Konto vor API-Limits (stoppt bei 95 %) und verlängert den 60-Tage-Token mit einem Befehl.
 - Mit dem Skill `/meta-ads` für Claude Code und stabiler `--json`-Ausgabe für eigene Skripte.

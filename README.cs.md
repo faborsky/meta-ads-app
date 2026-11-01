@@ -6,21 +6,24 @@ Python CLI pro správu reklam na Facebooku a Instagramu přes Meta Marketing API
 
 Autor: [Jindřich Fáborský](https://www.faborsky.cz) · kurz [AI First](https://aifirst.cz)
 
-> 🆕 Aktuální verze **2.4.0**, historie verzí: **[CHANGELOG.md](CHANGELOG.md)**. Chceš vědět o nových verzích? Dej repu **Watch → Custom → Releases**.
+> 🆕 Aktuální verze **2.5.0**, historie verzí: **[CHANGELOG.md](CHANGELOG.md)**. Chceš vědět o nových verzích? Dej repu **Watch → Custom → Releases**.
 
 > [!TIP]
 > **Appka je zdarma a je tvoje.** Naklonuj si ji, používej ji, přestav si ji po svém.
 >
 > Nevíš, jak ji rozjet? Nebo chceš AI v marketingu používat systematicky: řídit z jednoho místa všechny kanály, automatizovat rutinu, postavit si vlastní znalostní bázi a vibe codovat si nástroje na míru své firmě? To učím v kurzu **[AI First](https://aifirst.cz)**. Tahle appka je v něm vysvětlená i s tím, jak si postavit vlastní.
 
-## 🆕 Co je nového (2.4.0)
+## 🆕 Co je nového (2.5.0)
 
-Dokončení komunitní zpětné vazby od **Honzy Kašeho** (GitHub issues #1–#3; první část vyšla ve 2.3.0):
+Komunitní verze postavená na GitHub issues #6–#8 od **@wofer357** a PR #5 od **@perfectionist-london**:
 
-- **FLEX kreativa od nuly**: `creative-create --type flex`, typ kreativy, u kterého Meta míchá texty a média per impression. Opakovatelné `--message` / `--headline` / `--description` (max 5), více `--image-hash` a/nebo `--video-id`, `--ig-user-id` pro IG identitu (nebo `--no-enhancements` → page-backed identita, PBIA). Dosud šlo `asset_feed_spec` postavit jen klonem existující Advantage+ kreativy.
-- **Lead ads na úrovni kreativy**: `creative-create --lead-gen-form-id` (typ link/video) přidá lead formulář do CTA. Hlídá gotchu, že Meta vyžaduje i `--link` (error 2061015; placeholder `http://fb.me/` funguje).
-- Z 2.3.0: `creative-clone` přenáší `url_tags` (UTM), `--no-enhancements` (14 Advantage+ featur OPT_OUT), chunked upload videí > 100 MB, varování při ořezu insights.
-- **Testy**: suite rozšířena na 78 testů.
+- **Výpisy se už potichu neusekávají** (#7): `campaigns`, `adsets`, `ads`, `creatives`, `ad-review`, `activities`, `audiences` … vypíšou na stderr `⚠ Truncated`, když nad `--limit` existují další řádky. `--limit 1000` funguje, stránky se stahují po 100 řádcích místo jedné přerostlé. `pulse` ukáže `100+` místo zavádějícího přesného počtu reklam s problémy.
+- **`creative-from-ig` posílá ve výchozím stavu `NO_BUTTON`** (#6): bez CTA ukazuje Ads Manager v awareness ad setech chybu #2061015, kterou `ad-review` nevidí.
+- **Reklamy na návštěvy IG profilu („kampaň na sledující")** (#8): `--optimization-goal PROFILE_VISIT` / `PROFILE_AND_PAGE_ENGAGEMENT`, `adset-create --destination-type INSTAGRAM_PROFILE`, CTA `VIEW_INSTAGRAM_PROFILE` a `--ig-user-id` u všech typů `creative-create`.
+- **Custom audiences** (PR #5): `audiences`, `audience-create-website` (z pixel eventů, např. košík bez nákupu), `audience-create-customerlist` a `audience-add-users` (CSV, e-maily a telefony se hashují SHA256 lokálně, syrová data nikam neodchází), `audience-create-lookalike`.
+- **Opravy z PR #5**: `adset-create --dynamic-creative` (nutné pro `--type flex`), `--status` bere víc hodnot vč. `CAMPAIGN_PAUSED`/`ADSET_PAUSED`, `creative-clone` přenáší `product_set_id` (katalogové reklamy) a varování, když `--account-id` míří na jiný účet, ale stránka se bere z `.env`.
+- `META_API_VERSION` v `.env` umožní vyzkoušet v26.0 bez úpravy kódu (výchozí zůstává v25.0).
+- **Testy**: 78 → 148.
 
 Kompletní seznam změn: [CHANGELOG.md](CHANGELOG.md).
 
@@ -117,7 +120,8 @@ Pokud jsi na [developers.facebook.com](https://developers.facebook.com) ještě 
 - **DELETE je trvalé**: `campaign/adset/ad-delete` mažou jen PAUSED/ARCHIVED entity (`--force` obejde). Preferuj `--status ARCHIVED`. (`creative-delete` brzdu nemá, kreativy PAUSED stav neznají. Použitou kreativu odmítne smazat Meta sama.)
 - **Částky v měně účtu** (CLI ↔ API centy převádí automaticky). Pozor: měna účtu nemusí být CZK; u měn bez haléřů (JPY, HUF, …) CLI nastavování rozpočtů odmítne.
 - **`--json`** kdykoli výstup parsuje stroj.
-- **`--account-id act_XXX`** před příkazem přepne účet (default z `.env`).
+- **`--account-id act_XXX`** před příkazem přepne účet (default z `.env`). U jiného účtu zadej i `--page-id`: stránka z `.env` obvykle patří jiné značce (CLI varuje).
+- **Výpisy hlásí `⚠ Truncated`** na stderr, když nad `--limit` existují další řádky (stdout `--json` zůstává čistý).
 - `--version` vypíše verzi; barevný banner se tiskne jen člověku v terminálu (respektuje `NO_COLOR`, s `--json` nikdy).
 
 ### Ochrana účtu (rate limity)
@@ -140,7 +144,7 @@ CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`
 
 | Příkaz | Popis |
 |---|---|
-| `campaigns` | Výpis kampaní (`--status`, DELETED skryté) |
+| `campaigns` | Výpis kampaní (`--status`, i víc hodnot oddělených čárkou, DELETED skryté; varuje při ořezu) |
 | `campaign-detail` | Detail vč. Advantage+ stavu a issues |
 | `campaign-create` | Nová kampaň (PAUSED; `--objective`, `--daily-budget` = CBO, `--bid-strategy`; bez budgetu = ABO + `--adset-budget-sharing`) |
 | `campaign-update` | Změna názvu/statusu/rozpočtu/bid strategie |
@@ -152,9 +156,9 @@ CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`
 
 | Příkaz | Popis |
 |---|---|
-| `adsets` | Výpis ad setů (`--campaign-id`, `--status`) |
+| `adsets` | Výpis ad setů (`--campaign-id`, `--status` vč. `CAMPAIGN_PAUSED`) |
 | `adset-detail` | Detail vč. cílení, DSA a issues |
-| `adset-create` | Nový ad set (PAUSED; `--countries`, `--advantage-audience`, placementy, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`) |
+| `adset-create` | Nový ad set (PAUSED; `--countries`, `--advantage-audience`, placementy, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`, `--dynamic-creative` pro flex, `--destination-type` např. `INSTAGRAM_PROFILE` pro návštěvy profilu) |
 | `adset-update` | Změny vč. merge cílení přes convenience flagy |
 | `adset-duplicate` | Kopie ad setu (`--campaign-id` = cílová kampaň) |
 | `adset-delete` | Trvalé smazání (jen PAUSED/ARCHIVED, `--force`) |
@@ -163,7 +167,7 @@ CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`
 
 | Příkaz | Popis |
 |---|---|
-| `ads` | Výpis reklam (`--adset-id`/`--campaign-id`/`--status`) |
+| `ads` | Výpis reklam (`--adset-id`/`--campaign-id`/`--status` vč. `ADSET_PAUSED`, `CAMPAIGN_PAUSED`) |
 | `ad-detail` | Detail vč. kreativy, issues a review feedbacku |
 | `ad-review` | Reklamy v review / zamítnuté / s problémy + důvody |
 | `ad-create` | Nová reklama (PAUSED; `--creative-id`) |
@@ -177,10 +181,10 @@ CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`
 |---|---|
 | `creatives` | Výpis kreativ |
 | `creative-detail` | Detail vč. asset_feed_spec |
-| `creative-create` | Kreativa link/video/photo/carousel/**flex** (flex = více textů a médií, opakovatelné flagy; `--lead-gen-form-id` pro lead ads; `--no-enhancements` vypne Advantage+ úpravy) |
-| `creative-clone` | Klon Advantage+ kreativy se swapem videa/obrázku/URL (přenáší `url_tags`; `--url-tags` přepíše, `--no-enhancements`) |
+| `creative-create` | Kreativa link/video/photo/carousel/**flex** (flex = více textů a médií, opakovatelné flagy, potřebuje ad set s `--dynamic-creative`; `--lead-gen-form-id` pro lead ads; `--ig-user-id` + `VIEW_INSTAGRAM_PROFILE` pro návštěvy profilu; `--no-enhancements` vypne Advantage+ úpravy) |
+| `creative-clone` | Klon Advantage+ kreativy se swapem videa/obrázku/URL (přenáší `url_tags` a `product_set_id`; `--url-tags`/`--product-set-id` přepíšou, `--no-enhancements`) |
 | `creative-from-post` | Kreativa z existujícího FB postu (promoce organiky; `--no-enhancements`) |
-| `creative-from-ig` | Kreativa z IG postu/Reelu (promoce organiky; `--no-enhancements`) |
+| `creative-from-ig` | Kreativa z IG postu/Reelu (promoce organiky; CTA ve výchozím stavu `NO_BUTTON`; `--no-enhancements`) |
 | `ig-media` | Výpis IG médií page-connected účtu |
 | `preview` | HTML náhled reklamy/kreativy (`--format`, `--out soubor.html`) |
 | `creative-delete` | Trvalé smazání kreativy (bez PAUSED brzdy, kreativy status nemají; použitou odmítne Meta) |
@@ -202,6 +206,16 @@ CLI parsuje limitové hlavičky po každém callu, persistuje usage do `.usage/`
 |---|---|
 | `pixels` | Pixely/datasety účtu (last_fired_time) |
 | `custom-conversions` | Custom konverze vč. policy příznaků |
+
+### Custom audiences
+
+| Příkaz | Popis |
+|---|---|
+| `audiences` | Výpis custom audiences (velikost, retence, stav) |
+| `audience-create-website` | Website audience z pixel eventů (`--event InitiateCheckout --exclude-event Purchase --days 30`, `--url-contains`) |
+| `audience-create-customerlist` | Zákaznický seznam z CSV v UTF-8 (sloupce `email`/`phone`, `--country-code 420` pro čísla bez +); normalizace a SHA256 hash lokálně, dry-run ukáže maskované vzorky |
+| `audience-add-users` | Doplní lidi z CSV do existujícího zákaznického seznamu (Meta deduplikuje podle hashe) |
+| `audience-create-lookalike` | Lookalike ze zdrojové audience (`--country CZ --ratio 2`, `--starting-ratio` pro pásmo) |
 
 ### Targeting search
 

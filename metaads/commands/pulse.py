@@ -17,6 +17,8 @@ from metaads.formatting import _fmt_delta, _output_json, _truncate
 ACCOUNT_METRICS = "spend,impressions,clicks,ctr,cpc,cpm,reach,actions"
 REVIEW_STATUSES = ["WITH_ISSUES", "DISAPPROVED", "PENDING_REVIEW"]
 TOP_MOVERS = 5
+# Review sample cap; counts beyond it are reported as "N+" (review_truncated).
+REVIEW_CAP = 100
 
 
 def _window_insights(object_id: str, since: date, until: date, level: str | None = None,
@@ -77,11 +79,10 @@ def cmd_pulse(args) -> None:
     movers.sort(key=lambda m: abs(m["delta"]), reverse=True)
     movers = movers[:TOP_MOVERS]
 
-    review_ads = api._paginate(f"{account_id}/ads", {
+    review_ads, review_truncated = api._paginate_ex(f"{account_id}/ads", {
         "fields": "id,name,effective_status,issues_info",
         "effective_status": json.dumps(REVIEW_STATUSES),
-        "limit": 100,
-    }, max_items=100)
+    }, max_items=REVIEW_CAP)
     review_counts: dict[str, int] = {}
     for a in review_ads:
         review_counts[a.get("effective_status", "?")] = review_counts.get(a.get("effective_status", "?"), 0) + 1
@@ -100,7 +101,7 @@ def cmd_pulse(args) -> None:
             "current_window": {"since": cur_since.isoformat(), "until": cur_until.isoformat(), **cur},
             "previous_window": {"since": prev_since.isoformat(), "until": prev_until.isoformat(), **prev},
             "campaign_movers": movers,
-            "review": {"counts": review_counts, "ads": review_ads},
+            "review": {"counts": review_counts, "ads": review_ads, "truncated": review_truncated},
             "api_usage": usage,
             "token_days_left": token_days,
         })
@@ -133,7 +134,9 @@ def cmd_pulse(args) -> None:
         print("\n⚠ Ads needing attention:")
         for status, count in sorted(review_counts.items()):
             print(f"  {status}: {count}")
-        print("  → detail: ad-review")
+        if review_truncated:
+            print(f"  (first {REVIEW_CAP} ads only — more exist; counts are lower bounds, {REVIEW_CAP}+ total)")
+        print("  → detail: ad-review --limit 1000")
     else:
         print("\nReview: no ads with issues ✅")
 

@@ -10,7 +10,7 @@ Författare: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Vad det gör
 
-- 47 kommandon för kampanjer, annonsgrupper, annonser, kreativ (inklusive FLEX och lead ads), insights och målgruppssökning.
+- 52 kommandon för kampanjer, annonsgrupper, annonser, kreativ (inklusive FLEX och lead ads), insights och målgruppssökning.
 - Säkert som standard: utan `--confirm` är varje skrivning bara en dry-run, och allt nytt skapas PAUSED.
 - Skyddar kontot mot API-gränser (stannar vid 95 %) och förnyar 60-dagarstoken med ett kommando.
 - Med skillen `/meta-ads` för Claude Code och stabil `--json`-utdata för dina egna skript.

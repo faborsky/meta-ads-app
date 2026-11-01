@@ -8,7 +8,7 @@ from metaads import api
 from metaads.commands.common import (
     account_of,
     delete_with_brake,
-    drop_deleted,
+    deleted_filter,
     status_filter_param,
 )
 from metaads.formatting import _die, _output_json, _truncate
@@ -38,8 +38,8 @@ def cmd_ads(args) -> None:
     params: dict = {"fields": AD_LIST_FIELDS, "limit": args.limit}
     params.update(status_filter_param(args.status))
 
-    ads = api._paginate(base_endpoint, params, max_items=args.limit)
-    ads = drop_deleted(ads, args.status)
+    ads = api._paginate(base_endpoint, params, max_items=args.limit,
+                        keep=deleted_filter(args.status))
 
     if args.json:
         _output_json(ads)

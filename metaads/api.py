@@ -32,7 +32,11 @@ META_PAGE_ID = os.getenv("META_PAGE_ID", "")
 META_APP_ID = os.getenv("META_APP_ID", "")
 META_APP_SECRET = os.getenv("META_APP_SECRET", "")
 
-API_VERSION = "v25.0"
+# Pinned Graph API version. META_API_VERSION in .env overrides it (e.g. to try
+# v26.0 before the default moves) — see docs/api-notes.md for v26 pitfalls.
+API_VERSION = os.getenv("META_API_VERSION", "").strip() or "v25.0"
+if not re.fullmatch(r"v\d+\.\d+", API_VERSION):
+    raise SystemExit(f"ERROR: META_API_VERSION must look like v25.0 (got {API_VERSION!r}).")
 GRAPH_HOST = "https://graph.facebook.com"
 API_BASE = f"{GRAPH_HOST}/{API_VERSION}"
 
@@ -482,25 +486,55 @@ def _api_call(
 # Pagination helper
 # ---------------------------------------------------------------------------
 
-def _paginate(endpoint: str, params: dict, max_items: int = 100) -> list:
-    """Fetch all items from a paginated endpoint up to max_items."""
+# Page size cap: --limit is the total row cap, not the page size. Heavy field
+# sets (ads with creative{...}) fail with "(#1) Please reduce the amount of
+# data you're asking for" well below 1000 rows per page.
+PAGE_SIZE = 100
+
+
+def _paginate_ex(endpoint: str, params: dict, max_items: int = 100, *,
+                 keep=None, page_size: int = PAGE_SIZE) -> tuple[list, bool]:
+    """Fetch rows from a paginated edge up to max_items.
+
+    Returns (rows, truncated). `truncated` is True when more rows exist beyond
+    max_items (a paging.next link was left unfollowed, or the last page held
+    more than fitted). `keep` filters rows BEFORE they count toward max_items,
+    so hidden rows (DELETED) don't eat the limit.
+    """
     items: list = []
     current_endpoint = endpoint
     current_params = dict(params)
+    current_params["limit"] = max(1, min(int(current_params.get("limit") or page_size),
+                                         page_size, max_items))
 
-    while current_endpoint and len(items) < max_items:
+    while current_endpoint:
         data = _api_call("GET", current_endpoint, current_params)
-        items.extend(data.get("data", []))
-
-        paging = data.get("paging", {})
-        next_url = paging.get("next")
-        if next_url:
-            current_endpoint = next_url
-            current_params = {}  # next URL has params already
-        else:
+        rows = data.get("data", [])
+        if keep is not None:
+            rows = [r for r in rows if keep(r)]
+        items.extend(rows)
+        next_url = (data.get("paging") or {}).get("next")
+        if len(items) >= max_items:
+            return items[:max_items], bool(next_url) or len(items) > max_items
+        if not next_url:
             break
+        current_endpoint = next_url
+        current_params = {}  # next URL has params already
 
-    return items[:max_items]
+    return items, False
+
+
+def _paginate(endpoint: str, params: dict, max_items: int = 100, *,
+              keep=None, page_size: int = PAGE_SIZE, warn: bool = True) -> list:
+    """Like _paginate_ex, returning only rows; warns on stderr when truncated.
+
+    The warning goes to stderr so --json stdout stays a clean row array.
+    """
+    items, truncated = _paginate_ex(endpoint, params, max_items, keep=keep, page_size=page_size)
+    if truncated and warn:
+        print(f"⚠ Truncated: showing the first {max_items} rows, more exist "
+              "(paging.next present). Raise --limit to see more.", file=sys.stderr)
+    return items
 
 
 # ---------------------------------------------------------------------------

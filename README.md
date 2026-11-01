@@ -6,21 +6,24 @@ A Python CLI for managing Facebook and Instagram ads through the Meta Marketing 
 
 Author: [Jindřich Fáborský](https://www.faborsky.com)
 
-> 🆕 Current version **2.4.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
+> 🆕 Current version **2.5.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
 
 > [!TIP]
 > **The app is free and it's yours.** Clone it, use it, rebuild it your way.
 >
 > Want to build tools like this for your own marketing? That's what I teach: **[faborsky.com](https://www.faborsky.com)**.
 
-## 🆕 What's new (2.4.0)
+## 🆕 What's new (2.5.0)
 
-The second half of the community feedback from **Honza Kaše** (GitHub issues #1–#3; the first part shipped in 2.3.0):
+Community release built on GitHub issues #6–#8 from **@wofer357** and PR #5 from **@perfectionist-london**:
 
-- **FLEX creative from scratch**: `creative-create --type flex`, the creative type where Meta mixes texts and media per impression. Repeatable `--message` / `--headline` / `--description` (max 5), multiple `--image-hash` and/or `--video-id`, `--ig-user-id` for the IG identity (or `--no-enhancements` → page-backed identity, PBIA). Until now, `asset_feed_spec` could only be built by cloning an existing Advantage+ creative.
-- **Lead ads at the creative level**: `creative-create --lead-gen-form-id` (link/video type) adds a lead form to the CTA. It guards against the gotcha that Meta also requires `--link` (error 2061015; the placeholder `http://fb.me/` works).
-- From 2.3.0: `creative-clone` carries over `url_tags` (UTM), `--no-enhancements` (14 Advantage+ features OPT_OUT), chunked upload for videos > 100 MB, a warning when insights are truncated.
-- **Tests**: the suite now has 78 tests.
+- **Listings no longer cut off silently** (#7): `campaigns`, `adsets`, `ads`, `creatives`, `ad-review`, `activities`, `audiences` … print `⚠ Truncated` on stderr when more rows exist beyond `--limit`, and `--limit 1000` works (pages are fetched 100 rows at a time instead of one oversized page). `pulse` shows `100+` instead of a misleading exact count of ads with issues.
+- **`creative-from-ig` sends `NO_BUTTON` by default** (#6): without a CTA, Ads Manager shows error #2061015 in awareness ad sets, and `ad-review` can't see it.
+- **Instagram profile-visit ads ("followers" campaigns)** (#8): `--optimization-goal PROFILE_VISIT` / `PROFILE_AND_PAGE_ENGAGEMENT`, `adset-create --destination-type INSTAGRAM_PROFILE`, CTA `VIEW_INSTAGRAM_PROFILE`, and `--ig-user-id` on every `creative-create` type.
+- **Custom audiences** (PR #5): `audiences`, `audience-create-website` (pixel events, e.g. checkout without purchase), `audience-create-customerlist` and `audience-add-users` (CSV, emails/phones SHA256-hashed locally, raw data never leaves your machine), `audience-create-lookalike`.
+- **Fixes from PR #5**: `adset-create --dynamic-creative` (required for `--type flex`), `--status` takes several values incl. `CAMPAIGN_PAUSED`/`ADSET_PAUSED`, `creative-clone` carries `product_set_id` (catalogue ads), and a warning when `--account-id` points at another account but the Page comes from `.env`.
+- `META_API_VERSION` in `.env` lets you try v26.0 without changing code (default stays v25.0).
+- **Tests**: 78 → 148.
 
 Full list of changes: [CHANGELOG.md](CHANGELOG.md).
 
@@ -117,7 +120,8 @@ If you've never done anything on [developers.facebook.com](https://developers.fa
 - **DELETE is permanent**: `campaign/adset/ad-delete` only delete PAUSED/ARCHIVED entities (`--force` overrides). Prefer `--status ARCHIVED`. (`creative-delete` has no such brake because creatives have no PAUSED state. Meta itself refuses to delete a creative that's in use.)
 - **Amounts in the account currency** (the CLI converts to and from API cents automatically). Note: the account currency isn't necessarily CZK; for currencies without minor units (JPY, HUF, …) the CLI refuses to set budgets.
 - **`--json`** whenever a machine parses the output.
-- **`--account-id act_XXX`** before the command switches the account (default from `.env`).
+- **`--account-id act_XXX`** before the command switches the account (default from `.env`). With another account, pass `--page-id` too: the Page from `.env` usually belongs to a different brand (the CLI warns).
+- **Listings print `⚠ Truncated`** on stderr when more rows exist beyond `--limit` (stdout `--json` stays clean).
 - `--version` prints the version; the colored banner is only printed for a human in a terminal (respects `NO_COLOR`, never with `--json`).
 
 ### Account protection (rate limits)
@@ -140,7 +144,7 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 
 | Command | Description |
 |---|---|
-| `campaigns` | List campaigns (`--status`, DELETED hidden) |
+| `campaigns` | List campaigns (`--status`, also comma-separated, DELETED hidden; warns when truncated) |
 | `campaign-detail` | Detail incl. Advantage+ state and issues |
 | `campaign-create` | New campaign (PAUSED; `--objective`, `--daily-budget` = CBO, `--bid-strategy`; no budget = ABO + `--adset-budget-sharing`) |
 | `campaign-update` | Change name/status/budget/bid strategy |
@@ -152,9 +156,9 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 
 | Command | Description |
 |---|---|
-| `adsets` | List ad sets (`--campaign-id`, `--status`) |
+| `adsets` | List ad sets (`--campaign-id`, `--status` incl. `CAMPAIGN_PAUSED`) |
 | `adset-detail` | Detail incl. targeting, DSA and issues |
-| `adset-create` | New ad set (PAUSED; `--countries`, `--advantage-audience`, placements, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`) |
+| `adset-create` | New ad set (PAUSED; `--countries`, `--advantage-audience`, placements, `--roas-floor`, `--dsa-payor/--dsa-beneficiary`, `--cbo`, `--dynamic-creative` for flex, `--destination-type` e.g. `INSTAGRAM_PROFILE` for profile visits) |
 | `adset-update` | Changes incl. targeting merge via convenience flags |
 | `adset-duplicate` | Copy an ad set (`--campaign-id` = target campaign) |
 | `adset-delete` | Permanent delete (PAUSED/ARCHIVED only, `--force`) |
@@ -163,7 +167,7 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 
 | Command | Description |
 |---|---|
-| `ads` | List ads (`--adset-id`/`--campaign-id`/`--status`) |
+| `ads` | List ads (`--adset-id`/`--campaign-id`/`--status` incl. `ADSET_PAUSED`, `CAMPAIGN_PAUSED`) |
 | `ad-detail` | Detail incl. creative, issues and review feedback |
 | `ad-review` | Ads in review / rejected / with issues + reasons |
 | `ad-create` | New ad (PAUSED; `--creative-id`) |
@@ -177,10 +181,10 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 |---|---|
 | `creatives` | List creatives |
 | `creative-detail` | Detail incl. asset_feed_spec |
-| `creative-create` | Link/video/photo/carousel/**flex** creative (flex = multiple texts and media, repeatable flags; `--lead-gen-form-id` for lead ads; `--no-enhancements` turns off Advantage+ enhancements) |
-| `creative-clone` | Clone an Advantage+ creative with a video/image/URL swap (carries over `url_tags`; `--url-tags` overrides, `--no-enhancements`) |
+| `creative-create` | Link/video/photo/carousel/**flex** creative (flex = multiple texts and media, repeatable flags, needs an ad set with `--dynamic-creative`; `--lead-gen-form-id` for lead ads; `--ig-user-id` + `VIEW_INSTAGRAM_PROFILE` for profile visits; `--no-enhancements` turns off Advantage+ enhancements) |
+| `creative-clone` | Clone an Advantage+ creative with a video/image/URL swap (carries over `url_tags` and `product_set_id`; `--url-tags`/`--product-set-id` override, `--no-enhancements`) |
 | `creative-from-post` | Creative from an existing FB post (promoting organic; `--no-enhancements`) |
-| `creative-from-ig` | Creative from an IG post/Reel (promoting organic; `--no-enhancements`) |
+| `creative-from-ig` | Creative from an IG post/Reel (promoting organic; CTA defaults to `NO_BUTTON`; `--no-enhancements`) |
 | `ig-media` | List IG media of the page-connected account |
 | `preview` | HTML preview of an ad/creative (`--format`, `--out file.html`) |
 | `creative-delete` | Permanent creative delete (no PAUSED brake, creatives have no status; Meta refuses one in use) |
@@ -202,6 +206,16 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 |---|---|
 | `pixels` | The account's pixels/datasets (last_fired_time) |
 | `custom-conversions` | Custom conversions incl. policy flags |
+
+### Custom audiences
+
+| Command | Description |
+|---|---|
+| `audiences` | List custom audiences (size, retention, status) |
+| `audience-create-website` | Website audience from pixel events (`--event InitiateCheckout --exclude-event Purchase --days 30`, `--url-contains`) |
+| `audience-create-customerlist` | Customer list from a UTF-8 CSV (`email`/`phone` columns, `--country-code 420` for numbers without +); normalised and SHA256-hashed locally, dry-run shows masked samples |
+| `audience-add-users` | Add people from a CSV to an existing customer list (Meta dedupes on the hash) |
+| `audience-create-lookalike` | Lookalike from a source audience (`--country CZ --ratio 2`, `--starting-ratio` for a band) |
 
 ### Targeting search
 

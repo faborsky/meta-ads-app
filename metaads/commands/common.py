@@ -38,15 +38,42 @@ def parse_genders(value: str) -> list[int]:
     return result
 
 
-def status_filter_param(status: str | None) -> dict:
-    """Build the `filtering` param for an effective_status filter."""
+def split_statuses(status: str | None) -> list[str]:
+    """'ACTIVE,adset_paused' -> ['ACTIVE', 'ADSET_PAUSED']. Empty for None."""
     if not status:
+        return []
+    return [s.strip().upper() for s in status.split(",") if s.strip()]
+
+
+def status_filter_param(status: str | None) -> dict:
+    """Build the `filtering` param for an effective_status filter.
+
+    Accepts a comma-separated set — one call for the whole set is cheaper than
+    one call per status (listings are the first thing to hit rate limits).
+    """
+    values = split_statuses(status)
+    if not values:
         return {}
     return {
         "filtering": json.dumps([
-            {"field": "effective_status", "operator": "IN", "value": [status.upper()]}
+            {"field": "effective_status", "operator": "IN", "value": values}
         ])
     }
+
+
+def _is_deleted(row: dict) -> bool:
+    return row.get("effective_status") == "DELETED" or row.get("status") == "DELETED"
+
+
+def deleted_filter(status_arg: str | None):
+    """Row predicate for _paginate(keep=...): hide DELETED unless requested.
+
+    Filtering during pagination (not after) keeps hidden rows from eating
+    --limit. None = keep everything.
+    """
+    if "DELETED" in split_statuses(status_arg):
+        return None
+    return lambda r: not _is_deleted(r)
 
 
 def drop_deleted(rows: list, status_arg: str | None) -> list:
@@ -55,9 +82,28 @@ def drop_deleted(rows: list, status_arg: str | None) -> list:
     Meta keeps deleted entities in edge listings; showing them by default is
     noise (and confused past sessions).
     """
-    if status_arg and status_arg.upper() == "DELETED":
-        return rows
-    return [r for r in rows if r.get("effective_status") != "DELETED" and r.get("status") != "DELETED"]
+    keep = deleted_filter(status_arg)
+    return rows if keep is None else [r for r in rows if keep(r)]
+
+
+def resolve_page_id(args) -> str | None:
+    """--page-id, else META_PAGE_ID from .env — loudly when that may be wrong.
+
+    With --account-id pointing at another account, the .env page usually
+    belongs to a different brand; Meta still accepts it when that page is in
+    the account's promote_pages, and the ad then runs under the wrong identity.
+    """
+    page_id = getattr(args, "page_id", None)
+    if page_id:
+        return page_id
+    page_id = api.META_PAGE_ID
+    override = getattr(args, "account_id", None)
+    if page_id and override and override != api.META_AD_ACCOUNT_ID:
+        _err(f"⚠ Page {page_id} comes from META_PAGE_ID in .env, but --account-id {override} "
+             f"differs from the .env account ({api.META_AD_ACCOUNT_ID or 'unset'}). "
+             "If that account belongs to another brand, the ad will run under the wrong "
+             "Page — pass --page-id explicitly.")
+    return page_id or None
 
 
 def delete_with_brake(kind: str, object_id: str, args) -> None:

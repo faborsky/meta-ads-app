@@ -10,7 +10,7 @@ Autor: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Qué hace
 
-- 47 comandos para campañas, conjuntos de anuncios, anuncios, creatividades (incluidas FLEX y lead ads), insights y búsqueda de segmentación.
+- 52 comandos para campañas, conjuntos de anuncios, anuncios, creatividades (incluidas FLEX y lead ads), insights y búsqueda de segmentación.
 - Seguro por defecto: sin `--confirm` cada escritura es solo un dry-run y todo lo nuevo se crea PAUSED.
 - Protege la cuenta de los límites de la API (se detiene al 95 %) y renueva el token de 60 días con un solo comando.
 - Incluye el skill `/meta-ads` para Claude Code y una salida `--json` estable para tus propios scripts.

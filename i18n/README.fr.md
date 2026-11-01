@@ -10,7 +10,7 @@ Auteur: [Jindřich Fáborský](https://www.faborsky.com)
 
 ## Ce qu'il fait
 
-- 47 commandes pour les campagnes, ensembles de publicités, publicités, créas (y compris FLEX et lead ads), insights et recherche de ciblage.
+- 52 commandes pour les campagnes, ensembles de publicités, publicités, créas (y compris FLEX et lead ads), insights et recherche de ciblage.
 - Sûr par défaut : sans `--confirm`, chaque écriture n'est qu'un dry-run, et tout ce qui est nouveau est créé PAUSED.
 - Protège le compte des limites de l'API (s'arrête à 95 %) et renouvelle le token de 60 jours en une commande.
 - Fourni avec le skill `/meta-ads` pour Claude Code et une sortie `--json` stable pour tes propres scripts.

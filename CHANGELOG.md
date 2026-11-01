@@ -2,6 +2,30 @@
 
 Všechny podstatné změny v tomto projektu. Formát vychází z [Keep a Changelog](https://keepachangelog.com/), verzování je [SemVer](https://semver.org/) (verze žije v `metaads/__init__.py`).
 
+## [2.5.0] — 2026-11-01 — Úplné výpisy, návštěvy IG profilu, custom audiences 👥
+
+Komunitní verze z GitHub issues #6–#8 od **@wofer357** (živě ověřené reprodukce na několika účtech) a PR #5 od **@perfectionist-london** (převzaté části, viz níž).
+
+### Opraveno
+- **Výpisy entit se tiše usekávaly na `--limit`** (#7): `campaigns`, `adsets`, `ads`, `creatives`, `ad-review`, `activities`, `custom-conversions`, `ig-media`, `audiences` nově varují na stderr `⚠ Truncated`, když za limitem zbývá `paging.next` (`--json` stdout beze změny). Velikost stránky je oddělená od `--limit` (stránky po 100), takže `ads --limit 1000` už nepadá na „(#1) Please reduce the amount of data". DELETED řádky se filtrují během stránkování a nežerou limit. `pulse` při ořezu ukáže `100+` a v JSON `review.truncated: true`; `insights-report` hlásí ořez jen když opravdu existují další řádky.
+- **`creative-from-ig` bez CTA vyráběl v awareness ad setech chybu #2061015 v editoru Ads Manageru** (#6), kterou API ani `ad-review` nevidí. Bez `--call-to-action` se nově posílá `{"type":"NO_BUTTON"}`; explicitní CTA beze změny. `creative-from-post` beze změny (nutnost nedoložena).
+- **`--status` u výpisů** bral jen ACTIVE/PAUSED/ARCHIVED/DELETED, takže snímek účtu tiše vynechal všechno pod pozastaveným rodičem. Nově bere víc hodnot oddělených čárkou a stavy podle úrovně (`CAMPAIGN_PAUSED`, `ADSET_PAUSED`, `WITH_ISSUES`, `DISAPPROVED`, …); chybná hodnota dostane konkrétní hlášku. (z PR #5)
+- **`creative-clone` nepřenášel `product_set_id`**, takže klon každé katalogové (DPA) kreativy padal na „Dynamic Creative Missing Product Set ID". Přenáší se ze zdroje, `--product-set-id` přepíše. (z PR #5)
+
+### Přidáno
+- **Reklamy na návštěvy IG profilu** (#8): cíle `PROFILE_VISIT` (OUTCOME_TRAFFIC) a `PROFILE_AND_PAGE_ENGAGEMENT` (OUTCOME_ENGAGEMENT), `adset-create --destination-type` (např. `INSTAGRAM_PROFILE`, s varováním, když u profile-visit chybí), CTA `VIEW_INSTAGRAM_PROFILE` mezi známými, `creative-create --ig-user-id` u všech typů (dřív jen flex) a u `VIEW_INSTAGRAM_PROFILE` se link propíše i do `call_to_action.value`. Ověřeno proti oficiálním docs a živým validate_only.
+- **`adset-create --dynamic-creative`** (`is_dynamic_creative=true`): bez něj Meta FLEX/dynamic kreativu do ad setu nepustí; flag jde nastavit jen při vytvoření. (z PR #5)
+- **Custom audiences** — 5 příkazů (z PR #5, převzato bez registru klientů): `audiences` (výpis), `audience-create-website` (pixel eventy, include/exclude, URL filtr, retence 1–365 dní), `audience-create-customerlist` a `audience-add-users` (CSV → normalizace → SHA256 lokálně → `/users` po dávkách 10 000; syrové údaje neopustí stroj, dry-run ukáže jen maskované vzorky), `audience-create-lookalike` (`--ratio` v procentech, `--starting-ratio` pro pásmo). Při převzetí doplněno: `--country-code` musí být předvolba v číslicích (ne ISO kód), varování u telefonů bez předvolby, `--country` u lookalike povinná, srozumitelná hláška s návodem k dokončení při pádu uploadu v půlce, oprava ošetření chyby při čtení zdrojové audience.
+- **Varování proti reklamě pod cizí stránkou**: když `--account-id` míří na jiný účet než `.env` a stránka se doplní z `META_PAGE_ID`, CLI výrazně varuje (incident z PR #5: reklama běžela pod značkou jiného klienta).
+- **`META_API_VERSION`** v `.env` přepne verzi Graph API (výchozí zůstává v25.0) — pro vyzkoušení v26.0 bez úpravy kódu.
+- `docs/api-notes.md`: profile visit ads (tvary a chyby 2446383/2238146/2016153), editor artefakt 2061015, stránkování a stavy podle úrovně, custom audiences (rule spec, hashování, `subtype`), dynamic creative flag, `product_set_id`, poznámky k v26.
+
+### Nepřevzato z PR #5
+- Registr klientů s pevně zadanými ID účtů a stránek, povinné `--page-id` všude (rozbilo by stávající skripty), bump na v26.0, katalogové příkazy a `token-set` — díky za ně, ať případně přijdou jako samostatné menší PR.
+
+### Testy
+- 78 → **148 testů** (stránkování a ořez, filtr DELETED před limitem, víc stavů, dynamic creative, profile visit, NO_BUTTON default, product_set_id v klonu, varování u stránky, `META_API_VERSION`, custom audiences vč. ochrany PII).
+
 ## [2.4.0] — 2026-08-19 — FLEX kreativa od nuly + lead ads 🧩
 
 Dokončení issue #3 od **Honzy Kašeho** — zbývající dva náměty z produkce.
