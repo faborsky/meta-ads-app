@@ -5,4 +5,4 @@ import warnings
 # by any submodule; must run first so stdout/stderr stays clean.
 warnings.filterwarnings("ignore", message=r".*OpenSSL.*")
 
-__version__ = "2.5.0"
+__version__ = "2.6.0"

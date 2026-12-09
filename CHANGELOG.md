@@ -2,6 +2,22 @@
 
 Všechny podstatné změny v tomto projektu. Formát vychází z [Keep a Changelog](https://keepachangelog.com/), verzování je [SemVer](https://semver.org/) (verze žije v `metaads/__init__.py`).
 
+## [2.6.0] — 2026-12-09 — Kreativa podle umístění 📐
+
+### Přidáno
+- **`creative-create --type placement`**: jeden motiv ve více poměrech stran, každá skupina umístění dostane svůj obrázek — `--story-image` (9:16) → FB/IG/Messenger Stories + FB/IG Reels, `--feed-image` (4:5) → FB feed, Marketplace, profil, IG feed, Explore, profil, `--image-hash` (1:1) → všechna ostatní umístění (catch-all pravidlo). `asset_feed_spec` s `optimization_type: PLACEMENT` a `asset_customization_rules`; texty (max 5 od každého) sdílí jeden label, takže se střídají ve všech umístěních. `instagram_user_id` se při chybějícím `--ig-user-id` dohledá automaticky (u pravidel pro IG je povinné, PBIA fallback platí jen pro flex). Ověřeno živě (validate_only i ostré kreativy v kampani Marketing Festivalu).
+
+### Proč
+- Jediná cesta k víc obrázkům byla `--type flex` (dynamic creative). Tam Meta bere 9:16/4:5/1:1 jako rovnocenné varianty a sama rozhoduje, kam co dá — ve Stories/Reels se pak zobrazoval čtverec nebo 4:5 s šedou výplní.
+
+### Zjištěno živě (docs/api-notes.md)
+- Flex reklamu nejde přepnout na placement kreativu ani obráceně („You cannot convert dynamic creative ad without asset customisation to be with asset customisation") → nová reklama.
+- Placement kreativa nejde do ad setu s `is_dynamic_creative=true` („Only dynamic creative ads can be created as the ad set is a dynamic creative ad set") → ad set bez `--dynamic-creative`; jeden takový ad set unese víc reklam.
+- `facebook_positions: video_feeds` je v v25 v targetingu ad setu odmítnuté jako deprecated; z placement pravidel ho CLI vynechává.
+
+### Testy
+- 148 → **154 testů**.
+
 ## [2.5.0] — 2026-11-01 — Úplné výpisy, návštěvy IG profilu, custom audiences 👥
 
 Komunitní verze z GitHub issues #6–#8 od **@wofer357** (živě ověřené reprodukce na několika účtech) a PR #5 od **@perfectionist-london** (převzaté části, viz níž).

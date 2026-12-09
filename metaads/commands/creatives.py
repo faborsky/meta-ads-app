@@ -170,6 +170,108 @@ def _build_flex_spec(args, page_id: str, messages: list, headlines: list,
     return {"object_story_spec": json.dumps(oss), "asset_feed_spec": json.dumps(afs)}
 
 
+# Placement groups for --type placement. Stories + Reels = full-screen 9:16;
+# feeds + Explore = 4:5. Everything else (right column, search, audience
+# network, …) falls through to the catch-all rule with the default image.
+# facebook 'video_feeds' is deprecated (v25 rejects it in ad set targeting).
+PLACEMENT_STORY_SPEC = {
+    "publisher_platforms": ["facebook", "instagram", "messenger"],
+    "facebook_positions": ["story", "facebook_reels"],
+    "instagram_positions": ["story", "reels"],
+    "messenger_positions": ["story"],
+}
+PLACEMENT_FEED_SPEC = {
+    "publisher_platforms": ["facebook", "instagram"],
+    "facebook_positions": ["feed", "marketplace", "profile_feed"],
+    "instagram_positions": ["stream", "explore", "explore_home", "profile_feed"],
+}
+
+
+def _build_placement_spec(args, page_id: str, account_id: str, messages: list,
+                          headlines: list, descriptions: list,
+                          image_hashes: list, video_ids: list) -> dict:
+    """object_story_spec + asset_feed_spec for a PLACEMENT creative.
+
+    One image per placement group, so Meta never puts a square into Stories:
+    --story-image (9:16) → Stories + Reels, --feed-image (4:5) → feeds +
+    Explore, --image-hash (1:1) → everything else. Texts (max 5 each) share
+    one label, so all text variants still rotate in every placement.
+
+    Unlike FLEX, a placement creative is NOT dynamic creative: it must go into
+    an ad set created WITHOUT --dynamic-creative (Meta refuses both ways), and
+    an existing flex ad cannot be swapped onto it — create a new ad.
+    """
+    story = getattr(args, "story_image", None)
+    feed = getattr(args, "feed_image", None)
+    if video_ids:
+        _die("ERROR: --type placement takes images only (--story-image/--feed-image/--image-hash). "
+             "For video placement customization see skill/meta-ads/meta-creative-editing.md.")
+    if not args.link:
+        _die("ERROR: --link required for placement creative.")
+    if not messages:
+        _die("ERROR: at least one --message required for placement creative.")
+    if not headlines:
+        _die("ERROR: at least one --headline required for placement creative.")
+    if len(image_hashes) != 1:
+        _die("ERROR: placement creative needs exactly one --image-hash (the 1:1 default "
+             "for all other placements).")
+    if not story and not feed:
+        _die("ERROR: placement creative needs --story-image (9:16) and/or --feed-image (4:5) — "
+             "with a single image use --type link.")
+    for flag, vals in (("--message", messages), ("--headline", headlines),
+                       ("--description", descriptions)):
+        if len(vals) > AFS_TEXT_MAX:
+            _die(f"ERROR: {flag} given {len(vals)}× — asset_feed_spec allows max {AFS_TEXT_MAX}.")
+    hashes = [h for h in (story, feed, image_hashes[0]) if h]
+    if len(set(hashes)) != len(hashes):
+        _die("ERROR: --story-image/--feed-image/--image-hash must be different images "
+             "(error_subcode 1815629).")
+
+    def lbl(name: str) -> list:
+        return [{"name": f"pl_{name}"}]
+
+    images = [{"hash": image_hashes[0], "adlabels": lbl("default")}]
+    if story:
+        images.append({"hash": story, "adlabels": lbl("story")})
+    if feed:
+        images.append({"hash": feed, "adlabels": lbl("feed")})
+
+    afs: dict = {
+        "images": images,
+        "bodies": [{"text": t, "adlabels": lbl("body")} for t in messages],
+        "titles": [{"text": t, "adlabels": lbl("title")} for t in headlines],
+        "link_urls": [{"website_url": args.link, "adlabels": lbl("link")}],
+        "ad_formats": ["SINGLE_IMAGE"],
+        "optimization_type": "PLACEMENT",
+    }
+    shared: dict = {"body_label": {"name": "pl_body"}, "title_label": {"name": "pl_title"},
+                    "link_url_label": {"name": "pl_link"}}
+    if descriptions:
+        afs["descriptions"] = [{"text": t, "adlabels": lbl("desc")} for t in descriptions]
+        shared["description_label"] = {"name": "pl_desc"}
+    if args.call_to_action:
+        afs["call_to_action_types"] = [args.call_to_action]
+
+    ages = {"age_min": 18, "age_max": 65}
+    rules = []
+    if story:
+        rules.append({"customization_spec": {**ages, **PLACEMENT_STORY_SPEC},
+                      "image_label": {"name": "pl_story"}, **shared})
+    if feed:
+        rules.append({"customization_spec": {**ages, **PLACEMENT_FEED_SPEC},
+                      "image_label": {"name": "pl_feed"}, **shared})
+    rules.append({"customization_spec": dict(ages), "image_label": {"name": "pl_default"}, **shared})
+    for i, rule in enumerate(rules, start=1):
+        rule["priority"] = i
+    afs["asset_customization_rules"] = rules
+
+    # Customization rules covering IG need instagram_user_id (error 1772103);
+    # the PBIA fallback works for FLEX only.
+    ig_user_id = getattr(args, "ig_user_id", None) or _resolve_ig_user(page_id, account_id).get("id")
+    oss = {"page_id": page_id, "instagram_user_id": ig_user_id}
+    return {"object_story_spec": json.dumps(oss), "asset_feed_spec": json.dumps(afs)}
+
+
 def _story_identity(args, page_id: str) -> dict:
     """object_story_spec identity: page_id ± instagram_user_id (--ig-user-id).
 
@@ -189,7 +291,8 @@ def cmd_creative_create(args) -> None:
     """Create a new ad creative (dry-run/validate by default).
 
     Types: link/video/photo/carousel build object_story_spec; flex builds an
-    asset_feed_spec (multiple texts + media, no customization rules).
+    asset_feed_spec (multiple texts + media, no customization rules); placement
+    builds an asset_feed_spec with one image per placement group (9:16/4:5/1:1).
     """
     account_id = account_of(args)
     page_id = resolve_page_id(args)
@@ -206,12 +309,12 @@ def cmd_creative_create(args) -> None:
     descriptions = _as_list(args.description)
     image_hashes = _as_list(args.image_hash)
     video_ids = _as_list(args.video_id)
-    if creative_type != "flex":
+    if creative_type not in ("flex", "placement"):
         for flag, vals in (("--message", messages), ("--headline", headlines),
                            ("--description", descriptions), ("--image-hash", image_hashes),
                            ("--video-id", video_ids)):
             if len(vals) > 1:
-                _die(f"ERROR: multiple {flag} values are only supported with --type flex.")
+                _die(f"ERROR: multiple {flag} values are only supported with --type flex/placement.")
     message = messages[0] if messages else None
     headline = headlines[0] if headlines else None
     description = descriptions[0] if descriptions else None
@@ -294,6 +397,9 @@ def cmd_creative_create(args) -> None:
     elif creative_type == "flex":
         params.update(_build_flex_spec(args, page_id, messages, headlines,
                                        descriptions, image_hashes, video_ids))
+    elif creative_type == "placement":
+        params.update(_build_placement_spec(args, page_id, account_id, messages, headlines,
+                                            descriptions, image_hashes, video_ids))
     else:
         _die(f"ERROR: Unknown creative type: {creative_type}")
 

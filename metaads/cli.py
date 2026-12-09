@@ -374,9 +374,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--creative-id", required=True)
 
     sp = _cmd(sub, "creative-create", cmd_creative_create,
-              "Create a creative (link/video/photo/carousel/flex)", write=True)
+              "Create a creative (link/video/photo/carousel/flex/placement)", write=True)
     sp.add_argument("--name", required=True)
-    sp.add_argument("--type", required=True, choices=["link", "video", "photo", "carousel", "flex"])
+    sp.add_argument("--type", required=True, choices=["link", "video", "photo", "carousel", "flex", "placement"],
+                    help="placement = one image per placement group (9:16 Stories/Reels, 4:5 feeds, "
+                         "1:1 rest); use it whenever you have the same motif in several ratios — "
+                         "flex would treat the ratios as interchangeable variants")
     sp.add_argument("--page-id", help="Facebook Page ID (default: META_PAGE_ID from .env)")
     sp.add_argument("--message", action="append", help="Primary text (repeat for --type flex, max 5)")
     sp.add_argument("--link", help="Landing page URL")
@@ -384,6 +387,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--description", action="append", help="Ad description (repeat for --type flex, max 5)")
     sp.add_argument("--image-hash", action="append", help="Image hash from image-upload (repeat for --type flex)")
     sp.add_argument("--image-url", help="Image URL (alternative to hash)")
+    sp.add_argument("--story-image",
+                    help="--type placement: 9:16 image hash for Stories + Reels (FB, IG, Messenger)")
+    sp.add_argument("--feed-image",
+                    help="--type placement: 4:5 image hash for feeds + IG Explore "
+                         "(--image-hash = 1:1 default for all other placements)")
     sp.add_argument("--video-id", action="append", help="Video ID from video-upload (repeat for --type flex)")
     sp.add_argument("--video-thumbnail", help="Video thumbnail URL")
     sp.add_argument("--call-to-action", help="CTA type (LEARN_MORE, SHOP_NOW, SIGN_UP, ...)")

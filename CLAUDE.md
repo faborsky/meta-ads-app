@@ -1,6 +1,6 @@
 # Meta Ads App — CLI for the Meta Marketing API
 
-Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.5.0, 52 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
+Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.6.0, 52 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
 
 ## Setup
 
@@ -51,6 +51,7 @@ Full flags: README.md command tables, or `--help` per command.
 
 - **DELETE is permanent; ARCHIVED is the trash can.** Deleted objects stay readable by ID (stats 28 days) and linger in edges — the CLI filters them.
 - **Ad review is asynchronous** (typically <24 h). Creative/targeting changes trigger re-review; budget/bid/schedule changes don't. Check with `ad-review` after creating/swapping creatives. Paused ads stay paused after review.
+- **Same motif in several ratios (9:16/4:5/1:1) → `creative-create --type placement`, never flex.** Flex treats the ratios as interchangeable variants, so Stories/Reels get a square with grey fill. Placement creative = non-dynamic: ad set WITHOUT `--dynamic-creative`, and a live flex ad can't be swapped onto it (Meta refuses) — new ad.
 - **Creatives are immutable** — "editing" = create new creative + swap on ad (`ad-update --creative-id` or `creative-clone --swap-on-ad`).
 - **New creatives get Advantage+ enhancements by default** (no `degrees_of_freedom_spec` = Meta's defaults, typically ON). `--no-enhancements` on creative-create/from-post/from-ig/clone sends all 14 features as OPT_OUT. `url_tags` is a top-level creative field — `creative-clone` carries it since 2.3.0; any manual rebuild must too.
 - **Videos > 100 MB upload chunked automatically** (single multipart POST 413s on large files); `--chunked` forces it. Chunk transfers are the only writes allowed to retry transient errors (offset-addressed = idempotent).

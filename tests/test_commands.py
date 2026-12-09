@@ -435,3 +435,69 @@ def test_lead_gen_rejected_on_flex(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         _capture_create(monkeypatch, _flex_args(lead_gen_form_id="42"))
     assert "link/video only" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------
+# creative-create --type placement: one image per placement group (2.6.0)
+# ---------------------------------------------------------------------------
+
+def _placement_args(**over):
+    base = dict(name="P", type="placement", page_id="123", link="https://ex.cz",
+                message=["Text A", "Text B"], headline=["T1", "T2"], description=["D"],
+                image_hash=["h11"], story_image="h916", feed_image="h45",
+                image_url=None, video_id=None, video_thumbnail=None,
+                call_to_action="BUY_TICKETS", child_attachments=None, url_tags="utm_source=fb",
+                lead_gen_form_id=None, ig_user_id="998877", no_enhancements=True,
+                confirm=False, json=True, account_id=None)
+    base.update(over)
+    return Namespace(**base)
+
+
+def test_placement_maps_ratios_to_placements(monkeypatch, capsys):
+    captured = _capture_create(monkeypatch, _placement_args())
+    afs = json.loads(captured["asset_feed_spec"])
+    assert afs["optimization_type"] == "PLACEMENT"
+    labels = {i["adlabels"][0]["name"]: i["hash"] for i in afs["images"]}
+    rules = afs["asset_customization_rules"]
+    assert [r["priority"] for r in rules] == [1, 2, 3]
+    story, feed, default = rules
+    assert labels[story["image_label"]["name"]] == "h916"
+    assert "reels" in story["customization_spec"]["instagram_positions"]
+    assert "story" in story["customization_spec"]["facebook_positions"]
+    assert labels[feed["image_label"]["name"]] == "h45"
+    assert "video_feeds" not in feed["customization_spec"]["facebook_positions"]
+    assert labels[default["image_label"]["name"]] == "h11"
+    assert "publisher_platforms" not in default["customization_spec"]  # catch-all
+    # all text variants share one label → keep rotating in every placement
+    assert len(afs["bodies"]) == 2 and {b["adlabels"][0]["name"] for b in afs["bodies"]} == {"pl_body"}
+    assert all(r["body_label"] == {"name": "pl_body"} and r["description_label"] for r in rules)
+    oss = json.loads(captured["object_story_spec"])
+    assert oss == {"page_id": "123", "instagram_user_id": "998877"}
+    assert captured["url_tags"] == "utm_source=fb"
+
+
+def test_placement_story_only_has_two_rules(monkeypatch, capsys):
+    captured = _capture_create(monkeypatch, _placement_args(feed_image=None))
+    afs = json.loads(captured["asset_feed_spec"])
+    assert len(afs["asset_customization_rules"]) == 2
+
+
+def test_placement_needs_story_or_feed(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        _capture_create(monkeypatch, _placement_args(story_image=None, feed_image=None))
+
+
+def test_placement_rejects_same_hash_twice(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        _capture_create(monkeypatch, _placement_args(feed_image="h11"))
+
+
+def test_placement_rejects_video(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        _capture_create(monkeypatch, _placement_args(video_id=["v1"]))
+
+
+def test_placement_resolves_ig_identity(monkeypatch, capsys):
+    monkeypatch.setattr(creatives, "_resolve_ig_user", lambda page, acc: {"id": "555"})
+    captured = _capture_create(monkeypatch, _placement_args(ig_user_id=None))
+    assert json.loads(captured["object_story_spec"])["instagram_user_id"] == "555"

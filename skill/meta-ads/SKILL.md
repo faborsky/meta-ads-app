@@ -66,6 +66,7 @@ Command reference: `<META_APP_DIR>/README.md` (full flag tables) and `<META_APP_
    - `adset-create --campaign-id ... --countries CZ --optimization-goal ...` (+ `--advantage-audience 1` unless the user wants manual audiences; add `--dsa-payor/--dsa-beneficiary` for EU)
    - `image-upload --file ...` / `video-upload --file ... --wait` (files > 100 MB upload chunked automatically)
    - FLEX creative (`creative-create --type flex`) → the ad set must be created with `--dynamic-creative` (create-time only, 1 ad per ad set)
+   - **Same motif in several aspect ratios (9:16 / 4:5 / 1:1) → ALWAYS `creative-create --type placement`** (`--story-image` 9:16, `--feed-image` 4:5, `--image-hash` 1:1, texts repeatable max 5), in an ad set created **WITHOUT** `--dynamic-creative` (one such ad set can hold several ads, e.g. one per motif). NEVER put a ratio set into a flex creative: flex treats ratios as interchangeable variants and Stories/Reels end up showing a square with grey fill. Flex is for DIFFERENT motifs in the same ratio. A live flex ad cannot be swapped onto a placement creative — create a new ad set + ad, then pause the old one.
    - `creative-create --type link ... --page-id ...` (ask whether Advantage+ enhancements are wanted — `--no-enhancements` opts out of all 14; without it Meta's defaults apply, typically ON)
    - `ad-create --adset-id ... --creative-id ...`
 4. Verify: `preview --ad-id ... --out preview.html`, then `ad-review --ad-id ...`. Activation only on explicit request.
@@ -101,7 +102,7 @@ Command reference: `<META_APP_DIR>/README.md` (full flag tables) and `<META_APP_
 ## Scenario 6: MANAGE CREATIVES
 
 1. `ads --campaign-id ... --json` + `creative-detail --creative-id ...` to map what runs.
-2. Simple creative → `creative-create` (`--no-enhancements` = all 14 Advantage+ features OPT_OUT). FLEX creative from scratch → `creative-create --type flex` with repeated `--message`/`--headline` (max 5) and repeated `--image-hash`/`--video-id`; identity via `--ig-user-id` or `--no-enhancements` (PBIA). Lead ads → `--lead-gen-form-id` (link/video; requires `--link`, `http://fb.me/` works). Advantage+ media/URL swap → `creative-clone` (carries url_tags/UTM, handles unique-image-hash and deprecated degrees_of_freedom_spec automatically; `--swap-on-ad` swaps in one step).
+2. **Ratio set of one motif (9:16/4:5/1:1) → `creative-create --type placement`** (see Scenario 1 — never flex). Simple creative → `creative-create` (`--no-enhancements` = all 14 Advantage+ features OPT_OUT). FLEX creative from scratch → `creative-create --type flex` with repeated `--message`/`--headline` (max 5) and repeated `--image-hash`/`--video-id`; identity via `--ig-user-id` or `--no-enhancements` (PBIA). Lead ads → `--lead-gen-form-id` (link/video; requires `--link`, `http://fb.me/` works). Advantage+ media/URL swap → `creative-clone` (carries url_tags/UTM, handles unique-image-hash and deprecated degrees_of_freedom_spec automatically; `--swap-on-ad` swaps in one step).
 3. Text edits inside asset_feed_spec → read `meta-creative-editing.md` (in this skill folder) for the full preservation rules.
 4. After any swap: re-review runs — check `ad-review`.
 

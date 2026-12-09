@@ -6,14 +6,18 @@ A Python CLI for managing Facebook and Instagram ads through the Meta Marketing 
 
 Author: [Jindřich Fáborský](https://www.faborsky.com)
 
-> 🆕 Current version **2.5.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
+> 🆕 Current version **2.6.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
 
 > [!TIP]
 > **The app is free and it's yours.** Clone it, use it, rebuild it your way.
 >
 > Want to build tools like this for your own marketing? That's what I teach: **[faborsky.com](https://www.faborsky.com)**.
 
-## 🆕 What's new (2.5.0)
+## 🆕 What's new (2.6.0)
+
+- **`creative-create --type placement`**: the same motif in several aspect ratios, one image per placement — `--story-image` (9:16) for Stories + Reels, `--feed-image` (4:5) for feeds + Explore, `--image-hash` (1:1) for the rest. Text variants (max 5) still rotate everywhere. Before this, the only multi-image option was `--type flex`, where Meta treats the ratios as interchangeable variants and happily puts a square into Stories with grey bars. Needs an ad set **without** `--dynamic-creative`; the Instagram identity is resolved automatically.
+
+## What was new in 2.5.0
 
 Community release built on GitHub issues #6–#8 from **@wofer357** and PR #5 from **@perfectionist-london**:
 
@@ -181,7 +185,7 @@ The CLI parses the rate-limit headers after every call, persists usage to `.usag
 |---|---|
 | `creatives` | List creatives |
 | `creative-detail` | Detail incl. asset_feed_spec |
-| `creative-create` | Link/video/photo/carousel/**flex** creative (flex = multiple texts and media, repeatable flags, needs an ad set with `--dynamic-creative`; `--lead-gen-form-id` for lead ads; `--ig-user-id` + `VIEW_INSTAGRAM_PROFILE` for profile visits; `--no-enhancements` turns off Advantage+ enhancements) |
+| `creative-create` | Link/video/photo/carousel/**flex**/**placement** creative (flex = multiple texts and media, repeatable flags, needs an ad set with `--dynamic-creative`; placement = same motif in 9:16/4:5/1:1 via `--story-image`/`--feed-image`/`--image-hash`, ad set WITHOUT `--dynamic-creative`; `--lead-gen-form-id` for lead ads; `--ig-user-id` + `VIEW_INSTAGRAM_PROFILE` for profile visits; `--no-enhancements` turns off Advantage+ enhancements) |
 | `creative-clone` | Clone an Advantage+ creative with a video/image/URL swap (carries over `url_tags` and `product_set_id`; `--url-tags`/`--product-set-id` override, `--no-enhancements`) |
 | `creative-from-post` | Creative from an existing FB post (promoting organic; `--no-enhancements`) |
 | `creative-from-ig` | Creative from an IG post/Reel (promoting organic; CTA defaults to `NO_BUTTON`; `--no-enhancements`) |
@@ -256,4 +260,4 @@ If something is broken or missing, open a **GitHub Issue**. Pull requests are we
 
 ## Author
 
-[Jindřich Fáborský](https://www.faborsky.com), marketer and educator from Prague. I teach marketers to build their own tools with AI.
+[Jindřich Fáborský](https://www.faborsky.com), marketer and educator from Brno, Czech Republic. I teach marketers to build their own tools with AI.
