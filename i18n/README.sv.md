@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## Författare
 
-[Jindřich Fáborský](https://www.faborsky.com), marknadsförare och utbildare från Prag. Jag lär marknadsförare att bygga egna verktyg med AI.
+[Jindřich Fáborský](https://www.faborsky.com), marknadsförare och utbildare från Brno i Tjeckien. Jag lär marknadsförare att bygga egna verktyg med AI.

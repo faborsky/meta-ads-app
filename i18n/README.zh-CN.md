@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## 作者
 
-[Jindřich Fáborský](https://www.faborsky.com)，来自布拉格的营销人和讲师，教营销人员用 AI 自己做工具。
+[Jindřich Fáborský](https://www.faborsky.com)，来自捷克布尔诺的营销人和讲师，教营销人员用 AI 自己做工具。

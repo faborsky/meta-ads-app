@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## 作者
 
-[Jindřich Fáborský](https://www.faborsky.com)、プラハ在住のマーケター・講師。マーケターが AI で自分のツールを作れるよう教えています。
+[Jindřich Fáborský](https://www.faborsky.com)、チェコ・ブルノ在住のマーケター・講師。マーケターが AI で自分のツールを作れるよう教えています。

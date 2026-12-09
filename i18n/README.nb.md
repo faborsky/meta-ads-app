@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## Forfatter
 
-[Jindřich Fáborský](https://www.faborsky.com), markedsfører og underviser fra Praha. Jeg lærer markedsførere å bygge egne verktøy med AI.
+[Jindřich Fáborský](https://www.faborsky.com), markedsfører og underviser fra Brno i Tsjekkia. Jeg lærer markedsførere å bygge egne verktøy med AI.

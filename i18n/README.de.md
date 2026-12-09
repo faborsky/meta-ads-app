@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## Autor
 
-[Jindřich Fáborský](https://www.faborsky.com), Marketer und Dozent aus Prag. Ich bringe Marketern bei, mit KI eigene Tools zu bauen.
+[Jindřich Fáborský](https://www.faborsky.com), Marketer und Dozent aus Brno, Tschechien. Ich bringe Marketern bei, mit KI eigene Tools zu bauen.

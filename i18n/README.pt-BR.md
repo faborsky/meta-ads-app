@@ -33,4 +33,4 @@ MIT · [LICENSE](../LICENSE)
 
 ## Autor
 
-[Jindřich Fáborský](https://www.faborsky.com), profissional de marketing e educador de Praga. Ensino profissionais de marketing a criar suas próprias ferramentas com IA.
+[Jindřich Fáborský](https://www.faborsky.com), profissional de marketing e educador de Brno, República Tcheca. Ensino profissionais de marketing a criar suas próprias ferramentas com IA.
