@@ -132,6 +132,31 @@ def _image_dimensions(path: str) -> tuple[int, int] | None:
     return None
 
 
+RATIO_TOLERANCE = 0.03
+
+
+def lint_placement_ratios(roles: list[tuple[str, str, str]], dims: dict[str, tuple[int, int]]) -> None:
+    """Warn when an image's ratio does not fit its placement role.
+
+    roles: (flag, image hash, expected ratio name); dims: hash → (width, height)
+    from the ad account library. Meta accepts a swapped image without a word
+    (validate_only passes), so the mistake would only show in the live ad.
+    """
+    for flag, image_hash, expected in roles:
+        size = dims.get(image_hash)
+        if size is None:
+            _err(f"⚠ lint: {flag} {image_hash} not found in the ad account's image library "
+                 "— check the hash and --account-id")
+            continue
+        w, h = size
+        if not w or not h:
+            continue
+        ratio = w / h
+        if abs(ratio - _KNOWN_RATIOS[expected]) > RATIO_TOLERANCE:
+            _err(f"⚠ lint: {flag} expects {expected}, but the image is {w}×{h} ({ratio:.2f}) "
+                 "— wrong image, or swapped flags?")
+
+
 def lint_image(path: str) -> None:
     """Check a local image file before upload: dimensions and aspect ratio."""
     if not os.path.isfile(path):
@@ -150,7 +175,7 @@ def lint_image(path: str) -> None:
         _err(f"⚠ lint: image is {w}×{h} px — recommended ≥{IMAGE_RECOMMENDED_SIDE}px on the shorter side")
     ratio = w / h
     closest = min(_KNOWN_RATIOS.items(), key=lambda kv: abs(kv[1] - ratio))
-    if abs(closest[1] - ratio) > 0.03:
+    if abs(closest[1] - ratio) > RATIO_TOLERANCE:
         _err(
             f"⚠ lint: aspect ratio {ratio:.2f} ({w}×{h}) is not a standard placement ratio "
             f"(1:1, 4:5, 1.91:1, 9:16, 16:9) — Meta will crop"

@@ -187,6 +187,17 @@ PLACEMENT_FEED_SPEC = {
 }
 
 
+def _lint_placement_images(account_id: str, story: str | None, feed: str | None, default: str) -> None:
+    """Compare the library dimensions of the placement images with their roles (one GET)."""
+    roles = [(flag, h, ratio) for flag, h, ratio in (
+        ("--story-image", story, "9:16"), ("--feed-image", feed, "4:5"),
+        ("--image-hash", default, "1:1")) if h]
+    data = api._api_call("GET", f"{account_id}/adimages", {
+        "hashes": json.dumps([h for _, h, _ in roles]), "fields": "hash,width,height"})
+    dims = {i.get("hash"): (i.get("width") or 0, i.get("height") or 0) for i in data.get("data", [])}
+    lint.lint_placement_ratios(roles, dims)
+
+
 def _build_placement_spec(args, page_id: str, account_id: str, messages: list,
                           headlines: list, descriptions: list,
                           image_hashes: list, video_ids: list) -> dict:
@@ -226,6 +237,8 @@ def _build_placement_spec(args, page_id: str, account_id: str, messages: list,
     if len(set(hashes)) != len(hashes):
         _die("ERROR: --story-image/--feed-image/--image-hash must be different images "
              "(error_subcode 1815629).")
+
+    _lint_placement_images(account_id, story, feed, image_hashes[0])
 
     def lbl(name: str) -> list:
         return [{"name": f"pl_{name}"}]
@@ -600,7 +613,8 @@ def _resolve_ig_user(page_id: str, account_id: str | None = None) -> dict:
             return rows[0]
 
     _die(f"ERROR: No Instagram business account reachable for page {page_id}.\n"
-         "  Grant the page to the token, or create a page-backed IG account (PBIA).")
+         "  Pass --ig-user-id <id> if you can access the IG account but it is not linked to the page,\n"
+         "  grant the page to the token, or create a page-backed IG account (PBIA).")
     return {}  # unreachable
 
 

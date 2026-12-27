@@ -2,6 +2,17 @@
 
 Všechny podstatné změny v tomto projektu. Formát vychází z [Keep a Changelog](https://keepachangelog.com/), verzování je [SemVer](https://semver.org/) (verze žije v `metaads/__init__.py`).
 
+## [Nevydáno]
+
+### Přidáno
+- **`creative-create --type placement` kontroluje poměr stran** (#9, nahlásil @digivibecz): před zápisem si jedním GET přečte rozměry obrázků z knihovny účtu a varuje, když `--story-image` není 9:16, `--feed-image` 4:5 nebo `--image-hash` 1:1 (tolerance 0,03), nebo když hash v účtu není. Meta záměnu sama nehlásí ani ve `validate_only`. Jen varuje, zápis nezastaví.
+
+### Změněno
+- Hláška „No Instagram business account reachable“ nově radí i `--ig-user-id <id>`.
+
+### Testy
+- 154 → **157 testů**.
+
 ## [2.6.0] — 2026-12-09 — Kreativa podle umístění 📐
 
 ### Přidáno

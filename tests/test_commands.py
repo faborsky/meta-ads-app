@@ -441,6 +441,21 @@ def test_lead_gen_rejected_on_flex(monkeypatch, capsys):
 # creative-create --type placement: one image per placement group (2.6.0)
 # ---------------------------------------------------------------------------
 
+PLACEMENT_LIBRARY = {"h916": (1080, 1920), "h45": (1080, 1350), "h11": (1080, 1080)}
+
+
+@pytest.fixture(autouse=True)
+def _placement_library(monkeypatch, request):
+    """Placement creatives read the image dimensions from the ad account library."""
+    if not request.node.name.startswith("test_placement"):
+        return
+    def fake(method, endpoint, params=None, **kw):
+        assert (method, endpoint.endswith("/adimages")) == ("GET", True)
+        return {"data": [{"hash": h, "width": PLACEMENT_LIBRARY[h][0], "height": PLACEMENT_LIBRARY[h][1]}
+                         for h in json.loads(params["hashes"]) if h in PLACEMENT_LIBRARY]}
+    monkeypatch.setattr(api, "_api_call", fake)
+
+
 def _placement_args(**over):
     base = dict(name="P", type="placement", page_id="123", link="https://ex.cz",
                 message=["Text A", "Text B"], headline=["T1", "T2"], description=["D"],
@@ -501,3 +516,21 @@ def test_placement_resolves_ig_identity(monkeypatch, capsys):
     monkeypatch.setattr(creatives, "_resolve_ig_user", lambda page, acc: {"id": "555"})
     captured = _capture_create(monkeypatch, _placement_args(ig_user_id=None))
     assert json.loads(captured["object_story_spec"])["instagram_user_id"] == "555"
+
+
+def test_placement_right_ratios_do_not_warn(monkeypatch, capsys):
+    _capture_create(monkeypatch, _placement_args())
+    assert "⚠ lint: --" not in capsys.readouterr().err
+
+
+def test_placement_swapped_images_warn_but_do_not_block(monkeypatch, capsys):
+    captured = _capture_create(monkeypatch, _placement_args(story_image="h45", feed_image="h916"))
+    err = capsys.readouterr().err
+    assert "--story-image expects 9:16" in err and "--feed-image expects 4:5" in err
+    assert "--image-hash expects" not in err
+    assert captured["asset_feed_spec"]
+
+
+def test_placement_unknown_hash_warns(monkeypatch, capsys):
+    _capture_create(monkeypatch, _placement_args(story_image="nope"))
+    assert "--story-image nope not found" in capsys.readouterr().err
