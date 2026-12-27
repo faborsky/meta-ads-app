@@ -1,6 +1,6 @@
 # Meta Ads App — CLI for the Meta Marketing API
 
-Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.6.0, 52 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
+Python CLI for Facebook & Instagram ads via Marketing API **v25.0**. Version 2.7.0, 52 commands. User docs in [README.md](README.md) (English) and [README.cs.md](README.cs.md) (Czech).
 
 ## Setup
 

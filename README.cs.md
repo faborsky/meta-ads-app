@@ -6,14 +6,18 @@ Python CLI pro správu reklam na Facebooku a Instagramu přes Meta Marketing API
 
 Autor: [Jindřich Fáborský](https://www.faborsky.cz) · kurz [AI First](https://aifirst.cz)
 
-> 🆕 Aktuální verze **2.6.0**, historie verzí: **[CHANGELOG.md](CHANGELOG.md)**. Chceš vědět o nových verzích? Dej repu **Watch → Custom → Releases**.
+> 🆕 Aktuální verze **2.7.0**, historie verzí: **[CHANGELOG.md](CHANGELOG.md)**. Chceš vědět o nových verzích? Dej repu **Watch → Custom → Releases**.
 
 > [!TIP]
 > **Appka je zdarma a je tvoje.** Naklonuj si ji, používej ji, přestav si ji po svém.
 >
 > Nevíš, jak ji rozjet? Nebo chceš AI v marketingu používat systematicky: řídit z jednoho místa všechny kanály, automatizovat rutinu, postavit si vlastní znalostní bázi a vibe codovat si nástroje na míru své firmě? To učím v kurzu **[AI First](https://aifirst.cz)**. Tahle appka je v něm vysvětlená i s tím, jak si postavit vlastní.
 
-## 🆕 Co je nového (2.6.0)
+## 🆕 Co je nového (2.7.0)
+
+- **`creative-create --type placement` kontroluje poměr stran** (#9, navrhl **@digivibecz**): přečte si rozměry obrázků z knihovny účtu a varuje, když `--story-image` není 9:16, `--feed-image` 4:5 nebo `--image-hash` 1:1. Meta prohozené obrázky bez řečí přijme, i ve `validate_only`. Jen varuje, zápis nezastaví.
+
+## Co bylo nového ve 2.6.0
 
 - **`creative-create --type placement`**: jeden motiv v několika poměrech stran, každé umístění dostane svůj obrázek — `--story-image` (9:16) pro Stories + Reels, `--feed-image` (4:5) pro feedy + Explore, `--image-hash` (1:1) pro zbytek. Varianty textů (max 5) se dál střídají všude. Dřív šlo víc obrázků jen přes `--type flex`, kde Meta bere poměry jako zaměnitelné varianty a do Stories klidně pustí čtverec s šedými pruhy. Potřebuje ad set **bez** `--dynamic-creative`; instagramová identita se dohledá sama.
 

@@ -6,14 +6,18 @@ A Python CLI for managing Facebook and Instagram ads through the Meta Marketing 
 
 Author: [Jindřich Fáborský](https://www.faborsky.com)
 
-> 🆕 Current version **2.6.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
+> 🆕 Current version **2.7.0**, release history in **[CHANGELOG.md](CHANGELOG.md)**. Want to hear about new versions? Set the repo to **Watch → Custom → Releases**.
 
 > [!TIP]
 > **The app is free and it's yours.** Clone it, use it, rebuild it your way.
 >
 > Want to build tools like this for your own marketing? That's what I teach: **[faborsky.com](https://www.faborsky.com)**.
 
-## 🆕 What's new (2.6.0)
+## 🆕 What's new (2.7.0)
+
+- **`creative-create --type placement` checks the aspect ratios** (#9, suggested by **@digivibecz**): it reads the image dimensions from the account library and warns when `--story-image` isn't 9:16, `--feed-image` 4:5 or `--image-hash` 1:1. Meta accepts swapped images without a word, even in `validate_only`. It only warns, it never blocks the write.
+
+## What was new in 2.6.0
 
 - **`creative-create --type placement`**: the same motif in several aspect ratios, one image per placement — `--story-image` (9:16) for Stories + Reels, `--feed-image` (4:5) for feeds + Explore, `--image-hash` (1:1) for the rest. Text variants (max 5) still rotate everywhere. Before this, the only multi-image option was `--type flex`, where Meta treats the ratios as interchangeable variants and happily puts a square into Stories with grey bars. Needs an ad set **without** `--dynamic-creative`; the Instagram identity is resolved automatically.
 
